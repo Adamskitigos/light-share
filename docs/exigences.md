@@ -87,16 +87,17 @@
 - **When** il demande `GET /inbox`
 - **Then** la réponse a le code `200` et affiche la liste des emails dont A est le destinataire
 - **And** par défaut, les emails sont triés du plus récent au plus ancien (D5)
-- **And** les informations affichées pour chaque email sont : **À DÉCIDER** (expéditeur, objet, date, extrait…)
-- **And** la pagination ou le nombre maximum d'emails affichés est : **À DÉCIDER**
-- **And** le tri par importance fait-il partie du Sprint 1 ? **À DÉCIDER**. Il dépend des tags calculés à partir des mots-clés, qui seront fixés dans un sprint dédié.
+- **And** chaque email affiche le nom de l'expéditeur, l'objet et la date d'envoi (heure de Paris)
+- **And** les emails non lus par A sont en gras. Le statut lu ou non lu est propre à chaque destinataire
+- **And** tous les emails sont affichés, sans pagination au Sprint 1
+- **And** le tri par importance est reporté au sprint des mots-clés, dont il dépend
 
 ### AC1.9 — Boîte de réception vide
 
 - **Given** l'étudiant A est connecté et n'a reçu aucun email
 - **When** il demande `GET /inbox`
 - **Then** la réponse a le code `200`
-- **And** un message indiquant que la boîte est vide est affiché à la place de la liste (D6). Texte exact : **À DÉCIDER**
+- **And** un message indiquant que la boîte est vide est affiché à la place de la liste (D6). Texte : « Aucun email dans votre boîte de réception. »
 
 ### AC1.10 — Isolation : un utilisateur ne voit pas les emails des autres
 
@@ -125,7 +126,7 @@
 ### Hors Sprint 1
 
 - **Lecture d'un email (page de détail)** : reportée (D7). Quand elle sera développée, il faudra un critère d'isolation : A ne doit pas pouvoir ouvrir l'email de B par son identifiant.
-- **Tri par importance** : dépend du sprint des mots-clés, sauf décision contraire (voir AC1.8).
+- **Tri par importance** : reporté au sprint des mots-clés (voir AC1.8).
 
 ---
 
@@ -137,8 +138,8 @@
 | D2 | Codes HTTP en cas d'échec | Codes usuels. Message « Email ou mot de passe incorrect. », email pré-rempli | AC1.2, AC1.3, AC1.5 |
 | D3 | Même message pour un mot de passe faux et pour un email inconnu | Oui | AC1.3 |
 | D4 | `/inbox` sans session | Redirection vers la page de connexion | AC1.6 |
-| D5 | Ordre et contenu de la liste | Plus récents en premier. Tri par importance, champs affichés, pagination : **À DÉCIDER** | AC1.8 |
-| D6 | Boîte vide | Afficher un message. Texte : **À DÉCIDER** | AC1.9 |
+| D5 | Ordre et contenu de la liste | Plus récents en premier ; expéditeur, objet, date ; non lus en gras ; pas de pagination ; tri par importance reporté | AC1.8 |
+| D6 | Boîte vide | Message « Aucun email dans votre boîte de réception. » | AC1.9 |
 | D7 | Lecture d'un email dans le Sprint 1 | Non | Hors Sprint 1 |
 | D8 | Déconnexion dans le Sprint 1 | Oui | AC1.11 |
 | D9 | Durée de la session | 60 minutes d'inactivité | AC1.12 |
