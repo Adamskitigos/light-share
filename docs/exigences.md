@@ -378,3 +378,4 @@
 | D2.6 | Corps vide | a : refusé | AC2.16 |
 | D2.7 | Longueurs maximales | b : pas de limite propre, limite Express de 100 ko | AC2.18 |
 | D2.8 | Page « Envoyés » | a : au Sprint 2 | AC2.19 à AC2.21 |
+| D2.9 | Stockage d'un email à plusieurs destinataires | a : un seul document `Email` avec la liste `to` et `readBy` par utilisateur (pas de copie par destinataire) | AC2.8, AC2.9, AC2.19 |
