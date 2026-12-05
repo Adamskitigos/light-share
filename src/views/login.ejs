@@ -1,0 +1,21 @@
+<%- include('partials/head', { title: 'Connexion' }) %>
+<main class="container py-5" style="max-width: 420px;">
+  <h1 class="h3 mb-4">Connexion à LightShare</h1>
+
+  <% if (error) { %>
+    <div class="alert alert-danger" role="alert" id="login-error"><%= error %></div>
+  <% } %>
+
+  <form method="post" action="/login" novalidate>
+    <div class="mb-3">
+      <label for="email" class="form-label">Email</label>
+      <input type="email" class="form-control" id="email" name="email" value="<%= email %>" autocomplete="username" required>
+    </div>
+    <div class="mb-3">
+      <label for="password" class="form-label">Mot de passe</label>
+      <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+  </form>
+</main>
+<%- include('partials/foot') %>

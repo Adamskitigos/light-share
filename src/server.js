@@ -4,11 +4,14 @@ const mongoose = require('mongoose');
 const app = require('./app');
 
 const PORT = process.env.PORT || 3000;
-const { MONGO_URI } = process.env;
+const { MONGO_URI, SESSION_SECRET } = process.env;
 
 async function start() {
-  if (!MONGO_URI) {
-    console.error('MONGO_URI manquant : copiez .env.example vers .env et renseignez-le.');
+  const missing = Object.entries({ MONGO_URI, SESSION_SECRET })
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  if (missing.length > 0) {
+    console.error(`${missing.join(', ')} manquant : copiez .env.example vers .env et renseignez-le.`);
     process.exit(1);
   }
 

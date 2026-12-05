@@ -42,8 +42,8 @@
 - **When** il envoie `POST /login` avec son email et un mot de passe incorrect
 - **Then** la réponse a le code `401` et affiche à nouveau la page de connexion (D2)
 - **And** aucune session authentifiée n'est créée
-- **And** un message d'erreur générique est affiché. Texte exact : **À DÉCIDER**
-- **And** le champ email reste pré-rempli ou non : **À DÉCIDER**
+- **And** le message « Email ou mot de passe incorrect. » est affiché
+- **And** le champ email reste pré-rempli avec la valeur saisie, le mot de passe est vidé
 
 ### AC1.3 — Email inconnu
 
@@ -66,7 +66,7 @@
 - **When** il envoie `POST /login` avec l'email vide, le mot de passe vide, ou les deux
 - **Then** la réponse a le code `400` et affiche à nouveau la page de connexion avec un message d'erreur (D11)
 - **And** aucune session authentifiée n'est créée
-- **And** le texte du message est : **À DÉCIDER**
+- **And** le message « Veuillez saisir votre email et votre mot de passe. » est affiché
 
 ### AC1.6 — Accès à /inbox sans être connecté
 
@@ -118,7 +118,7 @@
 - **Given** l'étudiant A s'est connecté
 - **When** il demande `GET /inbox` plus de 60 minutes après (D9)
 - **Then** la session n'est plus valide et la réponse est une redirection `302` vers `/login`
-- **And** les 60 minutes se comptent depuis la connexion (durée fixe) ou depuis la dernière requête (inactivité) : **À DÉCIDER**
+- **And** les 60 minutes se comptent depuis la dernière requête (expiration après inactivité)
 
 ---
 
@@ -134,14 +134,14 @@
 | # | Question | Réponse | Critères |
 |---|---|---|---|
 | D1 | Page affichée après connexion | Page des emails (`/inbox`) | AC1.1 |
-| D2 | Codes HTTP en cas d'échec | Codes usuels. Texte du message et email pré-rempli : **À DÉCIDER** | AC1.2, AC1.3, AC1.5 |
+| D2 | Codes HTTP en cas d'échec | Codes usuels. Message « Email ou mot de passe incorrect. », email pré-rempli | AC1.2, AC1.3, AC1.5 |
 | D3 | Même message pour un mot de passe faux et pour un email inconnu | Oui | AC1.3 |
 | D4 | `/inbox` sans session | Redirection vers la page de connexion | AC1.6 |
 | D5 | Ordre et contenu de la liste | Plus récents en premier. Tri par importance, champs affichés, pagination : **À DÉCIDER** | AC1.8 |
 | D6 | Boîte vide | Afficher un message. Texte : **À DÉCIDER** | AC1.9 |
 | D7 | Lecture d'un email dans le Sprint 1 | Non | Hors Sprint 1 |
 | D8 | Déconnexion dans le Sprint 1 | Oui | AC1.11 |
-| D9 | Durée de la session | 60 minutes. Durée fixe ou inactivité : **À DÉCIDER** | AC1.12 |
+| D9 | Durée de la session | 60 minutes d'inactivité | AC1.12 |
 | D10 | Email insensible à la casse et aux espaces | Non : comparaison exacte | AC1.4 |
 | D11 | Champ vide dans le formulaire | Géré : `400` et message | AC1.5 |
 | D12 | Utilisateur déjà connecté qui ouvre `/login` | Redirigé vers `/inbox` | AC1.7 |
