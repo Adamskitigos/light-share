@@ -508,3 +508,156 @@
 | D3.5 | `GET /important` liste les emails importants reçus par l'utilisateur, du plus récent au plus ancien. Filtre facultatif `?tag=Examen`, `Cours` ou `Échéance` ; un tag inconnu donne `400` | — |
 | D3.6 | `POST /emails/:id/importance` (`important`, `normal` ou `auto`) : le choix d'un destinataire l'emporte sur les tags, pour lui seul. Il est stocké dans `importanceOverrides`. `auto` revient aux tags. Tout autre utilisateur reçoit `404` (comme D2.1) ; une valeur inconnue donne `400` | — |
 
+---
+
+## Sprint 4 : retrouver les emails d'un enseignant à partir d'un module
+
+> **Décision de l'équipe (D4.1) :** un email apparaît pour le module X si son expéditeur enseigne X **et** si le sujet ou le corps cite le code ou le nom de X. Si l'enseignant n'enseigne que X, tous ses emails apparaissent.
+>
+> **Décisions du cadrage qui s'appliquent :**
+> - une collection `Module` relie chaque module (code, intitulé) aux noms et adresses de ses enseignants ;
+> - l'étudiant voit la liste des enseignants d'un module.
+
+### Conventions
+
+- **Liste des modules :** `GET /modules`. **Page d'un module :** `GET /modules/:code`, par exemple `/modules/INF201`.
+- **« Enseigne X » :** l'adresse du compte `User` de l'expéditeur figure parmi les enseignants du module X. La comparaison des adresses est exacte (comme D10).
+- **« Cite le code ou le nom » :** le code ou l'intitulé du module apparaît dans le sujet ou le corps, avec les règles de détection du Sprint 3 : majuscules et accents ignorés (R2), mot ou expression entière (R3).
+- **Calcul :** la règle est appliquée au moment de la recherche, avec la liste des modules en vigueur.
+- **Affichage :** les emails sont présentés comme dans `/inbox` (expéditeur, objet, date, non lus en gras, tags), du plus récent au plus ancien, chacun avec un lien vers sa page de lecture.
+- **Codes HTTP :** `200` page affichée, `302` redirection, `404` module introuvable.
+
+### Données de test communes
+
+| Module | Code | Intitulé | Enseignants |
+|---|---|---|---|
+| M1 | `INF201` | Programmation web | Claire Martin |
+| M2 | `INF305` | Bases de données | Claire Martin |
+| M3 | `MAT101` | Analyse | Hugo Bernard |
+| M4 | `PRJ400` | Projet tutoré | *(aucun)* |
+
+- **Claire** enseigne deux modules (M1 et M2) ; **Hugo** n'en enseigne qu'un (M3).
+- **A** et **B** sont des étudiants ; **C** est un étudiant qui n'est destinataire d'aucun des emails ci-dessous.
+- Emails reçus par A :
+
+| Email | Expéditeur | Sujet / corps | Cite |
+|---|---|---|---|
+| E1 | Claire | « Programmation web : supports en ligne » | nom de M1 |
+| E2 | Claire | « INF305 : corrigé disponible » | code de M2 |
+| E3 | Claire | « Horaires de permanence » | aucun module |
+| E4 | Claire | « Programmation web et INF305 » | M1 et M2 |
+| E5 | Hugo | « Rappel » / « À jeudi. » | aucun module |
+| E6 | B (étudiant) | « Question sur INF201 » | code de M1 |
+
+---
+
+### Liste et page d'un module
+
+#### AC4.1 — Liste des modules
+
+- **Given** A est connecté
+- **When** A demande `GET /modules`
+- **Then** la réponse a le code `200` et liste M1 à M4, avec pour chacun le code, l'intitulé et les noms des enseignants
+- **And** chaque module est un lien vers `/modules/<code>`
+- **And** `/inbox` contient un lien vers `/modules`
+
+#### AC4.2 — Page d'un module : ses enseignants
+
+- **Given** A est connecté
+- **When** A demande `GET /modules/INF201`
+- **Then** la réponse a le code `200` et affiche le code, l'intitulé et la liste des enseignants de M1 (nom et adresse)
+- **And** elle affiche ensuite la liste des emails du module, selon les critères AC4.3 à AC4.9
+
+#### AC4.3 — Module inconnu
+
+- **Given** A est connecté et aucun module n'a le code `XYZ999`
+- **When** A demande `GET /modules/XYZ999`
+- **Then** la réponse a le code `404` et affiche « Module introuvable. »
+
+#### AC4.4 — Module sans enseignant
+
+- **Given** A est connecté et M4 n'a aucun enseignant
+- **When** A demande `GET /modules/PRJ400`
+- **Then** la réponse a le code `200`
+- **And** la page affiche « Aucun enseignant n'est rattaché à ce module. » à la place de la liste des enseignants
+- **And** aucun email n'est listé, même si un email cite « PRJ400 » ou « Projet tutoré »
+
+---
+
+### Quels emails apparaissent
+
+#### AC4.5 — Enseignant d'un seul module : tous ses emails
+
+- **Given** A est connecté et a reçu E5 de Hugo, qui n'enseigne que M3
+- **When** A demande `GET /modules/MAT101`
+- **Then** E5 apparaît, bien qu'il ne cite pas M3 (D4.1)
+
+#### AC4.6 — Enseignant de deux modules : seuls les emails qui citent le module
+
+- **Given** A est connecté et a reçu E1, E2 et E3 de Claire, qui enseigne M1 et M2
+- **When** A demande `GET /modules/INF201`, puis `GET /modules/INF305`
+- **Then** la page de M1 liste E1 (nom cité) et pas E2
+- **And** la page de M2 liste E2 (code cité) et pas E1
+- **And** E3, qui ne cite aucun module, n'apparaît ni dans M1 ni dans M2
+
+#### AC4.7 — Citation insensible aux majuscules et aux accents, en mot entier
+
+- **Given** A est connecté et Claire lui a envoyé trois emails : « inf305 : rappel », « BASES DE DONNEES : TP » et « Exercices INF3050 »
+- **When** A demande `GET /modules/INF305`
+- **Then** les deux premiers apparaissent (R2 : majuscules et accents ignorés)
+- **And** le troisième n'apparaît pas : « INF305 » n'y figure pas comme mot entier (R3)
+
+#### AC4.8 — Email qui cite les deux modules
+
+- **Given** A est connecté et a reçu E4 de Claire, qui cite M1 et M2
+- **When** A demande `GET /modules/INF201`, puis `GET /modules/INF305`
+- **Then** E4 apparaît dans les deux pages
+
+#### AC4.9 — L'expéditeur doit enseigner le module
+
+- **Given** A est connecté et a reçu E6 de B, un étudiant qui cite « INF201 »
+- **When** A demande `GET /modules/INF201`
+- **Then** E6 n'apparaît pas : B n'enseigne pas M1
+
+---
+
+### Isolation et accès
+
+#### AC4.10 — L'utilisateur ne voit que les emails dont il est destinataire
+
+- **Given** Claire a envoyé E1 à A uniquement, et un autre email citant « Programmation web » à C uniquement
+- **When** A demande `GET /modules/INF201`
+- **Then** seul E1 apparaît : l'email destiné à C n'est pas listé
+- **And** un email que A a lui-même envoyé à Claire en citant « INF201 » n'apparaît pas non plus
+- **And** quand C demande la même page, il ne voit pas E1
+
+#### AC4.11 — Aucun email pour le module
+
+- **Given** C est connecté et n'a reçu aucun email des enseignants de M1
+- **When** C demande `GET /modules/INF201`
+- **Then** la réponse a le code `200`, les enseignants de M1 sont affichés et le message « Aucun email pour ce module. » remplace la liste
+
+#### AC4.12 — Accès sans être connecté
+
+- **Given** l'utilisateur n'a pas de session authentifiée
+- **When** il demande `GET /modules` ou `GET /modules/INF201`
+- **Then** la réponse est une redirection `302` vers `/login`
+
+#### AC4.13 — Enseignant qui reçoit un second module
+
+- **Given** Hugo n'enseigne que M3, et A a reçu E5 de Hugo, qui ne cite aucun module
+- **When** Hugo est ajouté comme enseignant de M1, puis A demande `GET /modules/MAT101`
+- **Then** E5 n'apparaît plus : Hugo enseigne désormais deux modules et E5 ne cite pas M3 (D4.1, règle appliquée au moment de la recherche)
+
+---
+
+### Décisions (Sprint 4)
+
+| # | Décision | Critères |
+|---|---|---|
+| D4.1 | Un email apparaît pour X si son expéditeur enseigne X et cite le code ou le nom de X ; si l'enseignant n'enseigne que X, tous ses emails apparaissent | AC4.5 à AC4.9, AC4.13 |
+| D4.2 | Routes `GET /modules` et `GET /modules/:code` ; module inconnu : `404` | AC4.1 à AC4.3 |
+| D4.3 | Citation détectée avec les règles R2 et R3 du Sprint 3 | AC4.7 |
+| D4.4 | Seuls les emails reçus par l'utilisateur sont cherchés | AC4.10 |
+| D4.5 | Règle appliquée au moment de la recherche, avec la liste des modules en vigueur | AC4.13 |
+
