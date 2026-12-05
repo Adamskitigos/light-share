@@ -2,6 +2,7 @@ const express = require('express');
 const requireAuth = require('../middlewares/requireAuth');
 const User = require('../models/User');
 const Email = require('../models/Email');
+const { detectTags } = require('../services/tags');
 
 const router = express.Router();
 
@@ -73,13 +74,19 @@ router.post('/emails/send', requireAuth, async (req, res) => {
     return renderCompose(res, 400, { errors: [MESSAGES.unknown(unknown)], form }); // AC2.10
   }
 
+  const subject = form.subject.trim(); // AC2.15 : objet vide accepté (D2.5)
+  // Sprint 3 : tags calculés avant l'enregistrement, puis stockés.
+  const { tags, isImportant } = detectTags({ subject, body: form.body });
+
   await Email.create({
     from: req.session.userId,
     to: known.map((a) => userByEmail.get(a)._id), // AC2.9 : un seul document (D2.9)
-    subject: form.subject.trim(), // AC2.15 : objet vide accepté (D2.5)
+    subject,
     body: form.body,
     sentAt: new Date(),
     readBy: [],
+    tags,
+    isImportant,
   });
 
   // Message affiché une seule fois sur /inbox (AC2.8), avec l'avertissement de D2.3 (AC2.11).

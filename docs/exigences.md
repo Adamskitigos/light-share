@@ -504,4 +504,7 @@
 | D3.1 | Dictionnaire des trois tags, fixé par l'équipe | AC3.1 à AC3.11 |
 | D3.2 | Règles R1 à R5 | AC3.1 à AC3.5 |
 | D3.3 | Mots écartés volontairement car trop ambigus : « note » (*prendre note*), « rendu » (*compte rendu*), « remise » | — |
+| D3.4 | Les tags (`tags`) et `isImportant` sont calculés par `detectTags` dans `POST /emails/send` et dans le seed, puis stockés. Ils sont les mêmes pour tous les destinataires | — |
+| D3.5 | `GET /important` liste les emails importants reçus par l'utilisateur, du plus récent au plus ancien. Filtre facultatif `?tag=Examen`, `Cours` ou `Échéance` ; un tag inconnu donne `400` | — |
+| D3.6 | `POST /emails/:id/importance` (`important`, `normal` ou `auto`) : le choix d'un destinataire l'emporte sur les tags, pour lui seul. Il est stocké dans `importanceOverrides`. `auto` revient aux tags. Tout autre utilisateur reçoit `404` (comme D2.1) ; une valeur inconnue donne `400` | — |
 

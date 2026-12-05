@@ -1,0 +1,24 @@
+<%- include('partials/head', { title: 'Emails importants' }) %>
+<%- include('partials/app-nav', { user, active: 'important' }) %>
+
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 m-0">Emails importants</h1>
+    <a href="/compose" class="btn btn-primary">Nouveau message</a>
+  </div>
+
+  <nav class="mb-3" aria-label="Filtrer par tag">
+    <a href="/important" class="btn btn-sm <%= activeTag ? 'btn-outline-secondary' : 'btn-secondary' %>">Tous</a>
+    <% tags.forEach((tag) => { %>
+      <a href="/important?tag=<%= encodeURIComponent(tag) %>"
+         class="btn btn-sm <%= activeTag === tag ? 'btn-secondary' : 'btn-outline-secondary' %>"><%= tag %></a>
+    <% }) %>
+  </nav>
+
+  <% if (error) { %>
+    <div class="alert alert-danger" role="alert" id="important-error"><%= error %></div>
+  <% } else { %>
+    <%- include('partials/email-list', { emails, emptyId: 'important-empty', emptyText: activeTag ? `Aucun email important avec le tag ${activeTag}.` : 'Aucun email important.' }) %>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

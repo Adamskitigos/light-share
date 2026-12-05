@@ -13,7 +13,8 @@
 
   <article class="card">
     <header class="card-header bg-white">
-      <h1 class="h4 mb-3"><%= email.subject || '(sans objet)' %></h1>
+      <h1 class="h4 mb-2"><%= email.subject || '(sans objet)' %></h1>
+      <div class="mb-3" id="email-tags"><%- include('partials/tags', { tags: email.tags }) %></div>
       <dl class="row mb-0 small">
         <dt class="col-sm-2">De</dt>
         <dd class="col-sm-10"><%= email.from.name %> <span class="text-muted">&lt;<%= email.from.email %>&gt;</span></dd>
@@ -26,6 +27,22 @@
       </dl>
     </header>
     <div class="card-body" id="email-body" style="white-space: pre-wrap;"><%= email.body %></div>
+    <footer class="card-footer bg-white d-flex flex-wrap align-items-center gap-2">
+      <span id="email-importance" data-important="<%= email.importance.important %>" data-source="<%= email.importance.source %>">
+        <%= email.importance.important ? '★ Important' : 'Non important' %>
+        <span class="text-muted small">(<%= email.importance.source === 'user' ? 'votre choix' : 'd’après les tags' %>)</span>
+      </span>
+      <% if (email.canSetImportance) { %>
+        <% const choices = [['important', 'Marquer important'], ['normal', 'Marquer non important']]; %>
+        <% if (email.importance.source === 'user') { choices.push(['auto', 'Revenir aux tags']); } %>
+        <% choices.forEach(([value, label]) => { %>
+          <form method="post" action="/emails/<%= email.id %>/importance" class="m-0">
+            <input type="hidden" name="importance" value="<%= value %>">
+            <button type="submit" class="btn btn-sm btn-outline-secondary"><%= label %></button>
+          </form>
+        <% }) %>
+      <% } %>
+    </footer>
   </article>
 </main>
 <%- include('partials/foot') %>

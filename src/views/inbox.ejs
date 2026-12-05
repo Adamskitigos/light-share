@@ -1,15 +1,5 @@
 <%- include('partials/head', { title: 'Boîte de réception' }) %>
-<nav class="navbar bg-white border-bottom">
-  <div class="container">
-    <span class="navbar-brand">LightShare</span>
-    <div class="d-flex align-items-center gap-3">
-      <span class="text-muted"><%= user.name %></span>
-      <form method="post" action="/logout" class="m-0">
-        <button type="submit" class="btn btn-link p-0">Se déconnecter</button>
-      </form>
-    </div>
-  </div>
-</nav>
+<%- include('partials/app-nav', { user, active: 'inbox' }) %>
 
 <main class="container py-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
@@ -24,21 +14,6 @@
     <div class="alert alert-warning" role="alert" id="flash-warning"><%= flash.warning %></div>
   <% } %>
 
-  <% if (emails.length === 0) { %>
-    <p class="text-muted" id="inbox-empty">Aucun email dans votre boîte de réception.</p>
-  <% } else { %>
-    <div class="list-group">
-      <% emails.forEach((email) => { %>
-        <a href="/emails/<%= email.id %>"
-           class="list-group-item list-group-item-action d-flex gap-3 <%= email.unread ? 'fw-bold' : '' %>"
-           data-email-id="<%= email.id %>" data-unread="<%= email.unread %>">
-          <span class="text-truncate" style="width: 12rem;" title="<%= email.fromEmail %>"><%= email.fromName %></span>
-          <span class="flex-grow-1 text-truncate"><%= email.subject || '(sans objet)' %></span>
-          <time class="text-nowrap" datetime="<%= email.sentAtIso %>"><%= email.sentAtLabel %></time>
-          <% if (email.unread) { %><span class="visually-hidden">(non lu)</span><% } %>
-        </a>
-      <% }) %>
-    </div>
-  <% } %>
+  <%- include('partials/email-list', { emails, emptyId: 'inbox-empty', emptyText: 'Aucun email dans votre boîte de réception.' }) %>
 </main>
 <%- include('partials/foot') %>

@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const requireAuth = require('../middlewares/requireAuth');
 const Email = require('../models/Email');
 const { formatDate } = require('../utils/format');
+const { IMPORTANCE_CHOICES, importanceFor } = require('../services/importance');
 
 const router = express.Router();
 
@@ -42,6 +43,10 @@ router.get('/emails/:id', requireAuth, async (req, res) => {
 
   return res.render('email', {
     email: {
+      id: String(email._id),
+      tags: email.tags || [],
+      importance: importanceFor(email, userId),
+      canSetImportance: isRecipient,
       from: person(email.from),
       to: email.to.map(person),
       subject: email.subject,
@@ -50,6 +55,37 @@ router.get('/emails/:id', requireAuth, async (req, res) => {
       sentAtLabel: formatDate(email.sentAt),
     },
   });
+});
+
+// Forcer « important » / « non important », ou revenir aux tags ('auto').
+// Réservé aux destinataires : pour tout autre utilisateur, même 404 que l'email inexistant.
+router.post('/emails/:id/importance', requireAuth, async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return notFound(res);
+  }
+
+  const userId = new mongoose.Types.ObjectId(String(req.session.userId));
+  const email = await Email.findOne({ _id: id, to: userId }, '_id').lean();
+  if (!email) {
+    return notFound(res);
+  }
+
+  const choice = typeof req.body.importance === 'string' ? req.body.importance : '';
+  if (!IMPORTANCE_CHOICES.includes(choice)) {
+    return res.status(400).render('not-found', { heading: 'Choix invalide', message: 'Valeur d\'importance inconnue.' });
+  }
+
+  // Un seul choix par utilisateur : on retire l'ancien, puis on enregistre le nouveau.
+  await Email.updateOne({ _id: email._id }, { $pull: { importanceOverrides: { user: userId } } });
+  if (choice !== 'auto') {
+    await Email.updateOne(
+      { _id: email._id },
+      { $push: { importanceOverrides: { user: userId, important: choice === 'important' } } }
+    );
+  }
+
+  return res.redirect(`/emails/${email._id}`);
 });
 
 module.exports = router;

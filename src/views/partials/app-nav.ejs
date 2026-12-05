@@ -1,0 +1,13 @@
+<nav class="navbar bg-white border-bottom">
+  <div class="container">
+    <span class="navbar-brand">LightShare</span>
+    <div class="d-flex align-items-center gap-3">
+      <a href="/inbox" class="<%= active === 'inbox' ? 'fw-bold' : '' %>">Boîte de réception</a>
+      <a href="/important" class="<%= active === 'important' ? 'fw-bold' : '' %>">Importants</a>
+      <span class="text-muted"><%= user.name %></span>
+      <form method="post" action="/logout" class="m-0">
+        <button type="submit" class="btn btn-link p-0">Se déconnecter</button>
+      </form>
+    </div>
+  </div>
+</nav>

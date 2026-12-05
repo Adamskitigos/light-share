@@ -8,6 +8,7 @@ const authRoutes = require('./routes/auth');
 const inboxRoutes = require('./routes/inbox');
 const emailRoutes = require('./routes/emails');
 const composeRoutes = require('./routes/compose');
+const importantRoutes = require('./routes/important');
 
 const SESSION_DURATION_MS = 60 * 60 * 1000; // 60 minutes (D9)
 
@@ -58,6 +59,7 @@ app.use(
 app.use(authRoutes);
 app.use(inboxRoutes);
 app.use(composeRoutes);
+app.use(importantRoutes);
 app.use(emailRoutes);
 
 module.exports = app;

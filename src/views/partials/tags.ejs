@@ -1,0 +1,2 @@
+<% const TAG_STYLES = { Examen: 'text-bg-danger', Cours: 'text-bg-info', 'Échéance': 'text-bg-warning' }; %>
+<% tags.forEach((tag) => { %><span class="badge <%= TAG_STYLES[tag] || 'text-bg-secondary' %> me-1" data-tag="<%= tag %>"><%= tag %></span><% }) %>

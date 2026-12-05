@@ -1,0 +1,21 @@
+<% if (emails.length === 0) { %>
+  <p class="text-muted" id="<%= emptyId %>"><%= emptyText %></p>
+<% } else { %>
+  <div class="list-group">
+    <% emails.forEach((email) => { %>
+      <a href="/emails/<%= email.id %>"
+         class="list-group-item list-group-item-action d-flex align-items-center gap-3 <%= email.unread ? 'fw-bold' : '' %>"
+         data-email-id="<%= email.id %>" data-unread="<%= email.unread %>" data-important="<%= email.important %>">
+        <span class="text-warning" style="width: 1rem;" aria-hidden="true"><%= email.important ? '★' : '' %></span>
+        <span class="text-truncate" style="width: 12rem;" title="<%= email.fromEmail %>"><%= email.fromName %></span>
+        <span class="flex-grow-1 text-truncate">
+          <%= email.subject || '(sans objet)' %>
+          <%- include('tags', { tags: email.tags }) %>
+        </span>
+        <time class="text-nowrap" datetime="<%= email.sentAtIso %>"><%= email.sentAtLabel %></time>
+        <% if (email.unread) { %><span class="visually-hidden">(non lu)</span><% } %>
+        <% if (email.important) { %><span class="visually-hidden">(important)</span><% } %>
+      </a>
+    <% }) %>
+  </div>
+<% } %>

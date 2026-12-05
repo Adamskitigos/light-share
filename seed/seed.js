@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const User = require('../src/models/User');
 const Email = require('../src/models/Email');
+const { detectTags } = require('../src/services/tags');
 
 const DEMO_PASSWORD = 'demo1234';
 const SALT_ROUNDS = 10;
@@ -19,7 +20,7 @@ const users = [
   { key: 'y', name: 'Yanis Moreau', email: 'yanis.moreau@lightshare.test', role: 'etudiant' },
 ];
 
-// 20 emails ordinaires. `ago` est l'ancienneté en heures par rapport à l'exécution du seed.
+// 20 emails ordinaires, puis 8 emails pour le Sprint 3. `ago` est l'ancienneté en heures par rapport à l'exécution du seed.
 // Les expéditeurs et destinataires sont désignés par la clé `key` des utilisateurs ci-dessus.
 const emails = [
   { from: 'c', to: ['a', 'b', 'ch', 'y'], ago: 1, subject: 'Bienvenue dans le module de programmation web', body: 'Bonjour à tous,\n\nLes supports de la première séance sont disponibles sur l\'espace du cours.\n\nClaire Martin', readBy: [] },
@@ -42,6 +43,24 @@ const emails = [
   { from: 'b', to: ['a'], ago: 150, subject: 'Merci pour ton aide', body: 'Merci pour l\'explication sur les promesses, c\'est plus clair.\n\nBastien', readBy: ['a'] },
   { from: 'c', to: ['y'], ago: 170, subject: 'Accès à la plateforme', body: 'Bonjour Yanis,\n\nVotre accès à la plateforme est maintenant actif.\n\nClaire Martin', readBy: ['y'] },
   { from: 'ch', to: ['a', 'b', 'y'], ago: 200, subject: 'Soirée de rentrée', body: 'La soirée de rentrée a lieu vendredi à 19 h au foyer.\n\nChloé', readBy: ['a', 'b'] },
+
+  // Sprint 3 : 8 emails couvrant les cas AC3.x (tags attendus en commentaire).
+  // AC3.4 « partiel » -> Examen
+  { from: 'c', to: ['a', 'b', 'ch', 'y'], ago: 4, subject: 'Partiel de programmation web', body: 'Bonjour,\n\nLe partiel se déroulera mardi à 9 h.\n\nClaire Martin', readBy: [] },
+  // AC3.6 « CC » dans le sujet -> Examen
+  { from: 'h', to: ['a', 'ch'], ago: 7, subject: 'CC de mathématiques jeudi', body: 'Bonjour,\n\nApportez une calculatrice.\n\nHugo Bernard', readBy: ['ch'] },
+  // « changement de salle » -> Cours
+  { from: 'n', to: ['a', 'b'], ago: 10, subject: 'Changement de salle', body: 'Bonjour,\n\nRendez-vous en B204 mercredi.\n\nNadia Rousseau', readBy: [] },
+  // « date limite » et « dépôt » -> Échéance
+  { from: 'c', to: ['a', 'b', 'ch', 'y'], ago: 14, subject: 'Date limite de dépôt du projet', body: 'Bonjour,\n\nDéposez votre projet sur la plateforme vendredi au plus tard.\n\nClaire Martin', readBy: ['y'] },
+  // AC3.10 deux tags -> Examen et Échéance
+  { from: 'h', to: ['a', 'y'], ago: 18, subject: 'Partiel et date limite', body: 'Bonjour,\n\nLe partiel a lieu le 12. Date limite pour le projet : le 20.\n\nHugo Bernard', readBy: [] },
+  // AC3.7 « accord » seul -> aucun tag
+  { from: 'b', to: ['a'], ago: 22, subject: 'Accord pour la réunion', body: 'Je suis d\'accord avec la proposition.\n\nBastien', readBy: [] },
+  // AC3.8 « EXAMENS » au pluriel et en majuscules -> Examen
+  { from: 'n', to: ['a', 'b', 'ch', 'y'], ago: 40, subject: 'EXAMENS DE JANVIER', body: 'Bonjour,\n\nVoici le calendrier.\n\nNadia Rousseau', readBy: ['a', 'b'] },
+  // AC3.9 « Epreuve » sans accent -> Examen
+  { from: 'c', to: ['b', 'ch'], ago: 55, subject: 'Epreuve de physique', body: 'Bonjour,\n\nMerci d\'arriver quinze minutes en avance.\n\nClaire Martin', readBy: [] },
 ];
 
 async function seed() {
@@ -78,6 +97,7 @@ async function seed() {
       body: e.body,
       sentAt: new Date(now - e.ago * 60 * 60 * 1000),
       readBy: ids(e.readBy),
+      ...detectTags({ subject: e.subject, body: e.body }), // tags et isImportant (Sprint 3)
     }))
   );
 
