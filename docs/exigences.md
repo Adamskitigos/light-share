@@ -379,3 +379,129 @@
 | D2.7 | Longueurs maximales | b : pas de limite propre, limite Express de 100 ko | AC2.18 |
 | D2.8 | Page « Envoyés » | a : au Sprint 2 | AC2.19 à AC2.21 |
 | D2.9 | Stockage d'un email à plusieurs destinataires | a : un seul document `Email` avec la liste `to` et `readBy` par utilisateur (pas de copie par destinataire) | AC2.8, AC2.9, AC2.19 |
+
+---
+
+## Sprint 3 : tags d'importance détectés par mots-clés
+
+> **Source :** dictionnaire et règles fournis par l'équipe (décision métier, P16).
+> Le dictionnaire est dans `src/config/keywords.js` : un objet tag → liste de mots-clés.
+>
+> **Décisions du cadrage qui s'appliquent :**
+> - la détection est uniquement automatique, par mots-clés, sans marquage manuel ;
+> - les tags sont calculés à l'enregistrement de l'email et stockés en base.
+
+### Dictionnaire
+
+| Tag | Mots-clés et sigles |
+|---|---|
+| **Examen** | examen, partiel, contrôle, contrôle continu, CC, DS, devoir surveillé, épreuve, évaluation, QCM, rattrapage, session 2, seconde session, soutenance, oral, convocation, jury |
+| **Cours** | cours, CM, TD, TP, amphi, salle, séance, emploi du temps, EDT, annulé, annulation, reporté, report, déplacé, changement de salle, distanciel, visio |
+| **Échéance** | date limite, deadline, à rendre, dépôt, à déposer, délai, dernier délai, avant le, inscription, inscriptions pédagogiques, convention de stage |
+
+### Règles de détection
+
+| # | Règle |
+|---|---|
+| R1 | La recherche porte sur le sujet et le corps. |
+| R2 | Majuscules et accents sont ignorés (« ÉPREUVE » = « epreuve »). |
+| R3 | Un mot-clé doit apparaître comme mot entier : « CC » ne doit pas déclencher le tag dans « accord », ni « TP » dans « http ». |
+| R4 | Le pluriel simple compte (« examens », « partiels »). |
+| R5 | Un email peut avoir plusieurs tags ; il est important s'il en a au moins un. |
+
+### Conventions
+
+- Les tags d'un email sont stockés dans un champ `tags` : la liste des noms de tags détectés (`Examen`, `Cours`, `Échéance`), chacun au plus une fois, dans un ordre quelconque.
+- « Important » signifie que `tags` n'est pas vide (R5).
+- Dans les exemples ci-dessous, aucun autre mot-clé du dictionnaire n'apparaît, sauf mention contraire.
+
+---
+
+### Une règle, un critère
+
+#### AC3.1 — La recherche porte sur le sujet et le corps (R1)
+
+- **Given** un email dont le sujet est « Convocation » et le corps « Bonjour. »
+- **And** un autre email dont le sujet est « Information » et le corps « Le QCM aura lieu mardi. »
+- **When** chacun est enregistré
+- **Then** les deux emails ont le tag **Examen** : le premier grâce à son sujet, le second grâce à son corps
+
+#### AC3.2 — Majuscules et accents ignorés (R2)
+
+- **Given** des emails dont le sujet est respectivement « ÉPREUVE de chimie », « epreuve de chimie » et « Épreuve de chimie », avec le corps « Bonjour. »
+- **When** chacun est enregistré
+- **Then** chacun a le tag **Examen**
+
+#### AC3.3 — Mot entier uniquement (R3)
+
+- **Given** un email dont le corps est « Voir http://exemple.test/page » et le sujet « Lien »
+- **When** il est enregistré
+- **Then** il n'a pas le tag **Cours** : « TP » dans « http » ne compte pas
+- **And** il n'a aucun tag
+
+#### AC3.4 — Le pluriel simple compte (R4)
+
+- **Given** un email dont le sujet est « Planning » et le corps « Les partiels commencent lundi. »
+- **When** il est enregistré
+- **Then** il a le tag **Examen**
+
+#### AC3.5 — Plusieurs tags possibles ; important si au moins un (R5)
+
+- **Given** un email qui contient un mot-clé d'**Examen** et un mot-clé d'**Échéance** (voir AC3.10)
+- **When** il est enregistré
+- **Then** `tags` contient ces deux tags, chacun une seule fois
+- **And** l'email est important
+- **And** un email dont un même tag est déclenché par plusieurs mots-clés (« examen » et « partiel ») n'a ce tag qu'une fois
+
+---
+
+### Cas imposés
+
+#### AC3.6 — « CC » dans le sujet
+
+- **Given** un email dont le sujet est « CC de mathématiques jeudi » et le corps « Bonjour, apportez une calculatrice. »
+- **When** il est enregistré
+- **Then** `tags` = [**Examen**] et l'email est important
+
+#### AC3.7 — « accord » sans autre mot-clé
+
+- **Given** un email dont le sujet est « Accord pour la réunion » et le corps « Je suis d'accord avec la proposition. »
+- **When** il est enregistré
+- **Then** `tags` est vide : « CC » dans « accord » ne compte pas (R3)
+- **And** l'email n'est pas important
+
+#### AC3.8 — « EXAMENS » au pluriel et en majuscules
+
+- **Given** un email dont le sujet est « EXAMENS DE JANVIER » et le corps « Bonjour, voici le calendrier. »
+- **When** il est enregistré
+- **Then** `tags` = [**Examen**] (R2 et R4)
+
+#### AC3.9 — « épreuve » sans accent
+
+- **Given** un email dont le sujet est « Epreuve de physique » et le corps « Merci d'arriver quinze minutes en avance. »
+- **When** il est enregistré
+- **Then** `tags` = [**Examen**] (R2)
+
+#### AC3.10 — Deux tags dans le même email
+
+- **Given** un email dont le sujet est « Partiel et date limite » et le corps « Le partiel a lieu le 12. Date limite pour le projet : le 20. »
+- **When** il est enregistré
+- **Then** `tags` contient exactement **Examen** et **Échéance** (R5)
+- **And** l'email est important
+
+#### AC3.11 — Aucun mot-clé
+
+- **Given** un email dont le sujet est « Pause café » et le corps « Ça vous dit un café vendredi ? »
+- **When** il est enregistré
+- **Then** `tags` est vide et l'email n'est pas important
+
+---
+
+### Décisions (Sprint 3)
+
+| # | Décision | Critères |
+|---|---|---|
+| D3.1 | Dictionnaire des trois tags, fixé par l'équipe | AC3.1 à AC3.11 |
+| D3.2 | Règles R1 à R5 | AC3.1 à AC3.5 |
+| D3.3 | Mots écartés volontairement car trop ambigus : « note » (*prendre note*), « rendu » (*compte rendu*), « remise » | — |
+
