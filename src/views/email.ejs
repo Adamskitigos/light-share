@@ -1,0 +1,31 @@
+<%- include('partials/head', { title: email.subject || '(sans objet)' }) %>
+<nav class="navbar bg-white border-bottom">
+  <div class="container">
+    <span class="navbar-brand">LightShare</span>
+    <form method="post" action="/logout" class="m-0">
+      <button type="submit" class="btn btn-link p-0">Se déconnecter</button>
+    </form>
+  </div>
+</nav>
+
+<main class="container py-4">
+  <p><a href="/inbox">&larr; Retour à la boîte de réception</a></p>
+
+  <article class="card">
+    <header class="card-header bg-white">
+      <h1 class="h4 mb-3"><%= email.subject || '(sans objet)' %></h1>
+      <dl class="row mb-0 small">
+        <dt class="col-sm-2">De</dt>
+        <dd class="col-sm-10"><%= email.from.name %> <span class="text-muted">&lt;<%= email.from.email %>&gt;</span></dd>
+        <dt class="col-sm-2">À</dt>
+        <dd class="col-sm-10">
+          <% email.to.forEach((recipient, i) => { %><%= i > 0 ? ', ' : '' %><%= recipient.name %> <span class="text-muted">&lt;<%= recipient.email %>&gt;</span><% }) %>
+        </dd>
+        <dt class="col-sm-2">Date</dt>
+        <dd class="col-sm-10"><time datetime="<%= email.sentAtIso %>"><%= email.sentAtLabel %></time></dd>
+      </dl>
+    </header>
+    <div class="card-body" id="email-body" style="white-space: pre-wrap;"><%= email.body %></div>
+  </article>
+</main>
+<%- include('partials/foot') %>

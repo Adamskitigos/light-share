@@ -2,14 +2,9 @@ const express = require('express');
 const requireAuth = require('../middlewares/requireAuth');
 const User = require('../models/User');
 const Email = require('../models/Email');
+const { formatDate } = require('../utils/format');
 
 const router = express.Router();
-
-const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Europe/Paris',
-});
 
 router.get('/inbox', requireAuth, async (req, res, next) => {
   const user = await User.findById(req.session.userId);
@@ -31,7 +26,7 @@ router.get('/inbox', requireAuth, async (req, res, next) => {
     fromEmail: email.from ? email.from.email : '',
     subject: email.subject,
     sentAtIso: email.sentAt.toISOString(),
-    sentAtLabel: dateFormatter.format(email.sentAt),
+    sentAtLabel: formatDate(email.sentAt),
     unread: !email.readBy.some((id) => String(id) === userId),
   }));
 
