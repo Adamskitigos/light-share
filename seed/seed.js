@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const User = require('../src/models/User');
 const Email = require('../src/models/Email');
+const Module = require('../src/models/Module');
 const { detectTags } = require('../src/services/tags');
 
 const DEMO_PASSWORD = 'demo1234';
@@ -20,7 +21,7 @@ const users = [
   { key: 'y', name: 'Yanis Moreau', email: 'yanis.moreau@lightshare.test', role: 'etudiant' },
 ];
 
-// 20 emails ordinaires, puis 8 emails pour le Sprint 3. `ago` est l'ancienneté en heures par rapport à l'exécution du seed.
+// 20 emails ordinaires, puis 8 emails pour le Sprint 3 et 6 pour le Sprint 4. `ago` est l'ancienneté en heures par rapport à l'exécution du seed.
 // Les expéditeurs et destinataires sont désignés par la clé `key` des utilisateurs ci-dessus.
 const emails = [
   { from: 'c', to: ['a', 'b', 'ch', 'y'], ago: 1, subject: 'Bienvenue dans le module de programmation web', body: 'Bonjour à tous,\n\nLes supports de la première séance sont disponibles sur l\'espace du cours.\n\nClaire Martin', readBy: [] },
@@ -61,6 +62,28 @@ const emails = [
   { from: 'n', to: ['a', 'b', 'ch', 'y'], ago: 40, subject: 'EXAMENS DE JANVIER', body: 'Bonjour,\n\nVoici le calendrier.\n\nNadia Rousseau', readBy: ['a', 'b'] },
   // AC3.9 « Epreuve » sans accent -> Examen
   { from: 'c', to: ['b', 'ch'], ago: 55, subject: 'Epreuve de physique', body: 'Bonjour,\n\nMerci d\'arriver quinze minutes en avance.\n\nClaire Martin', readBy: [] },
+
+  // Sprint 4 : 6 emails qui citent des modules (module(s) cité(s) en commentaire).
+  // Code de INF201
+  { from: 'c', to: ['a', 'b', 'ch', 'y'], ago: 6, subject: 'INF201 : supports de la séance 3', body: 'Bonjour,\n\nLes diapositives sont en ligne.\n\nClaire Martin', readBy: [] },
+  // Nom de INF201
+  { from: 'c', to: ['a', 'b'], ago: 16, subject: 'Programmation web : projet final', body: 'Bonjour,\n\nLe sujet du projet final est disponible.\n\nClaire Martin', readBy: ['b'] },
+  // Code de INF305
+  { from: 'c', to: ['a', 'ch'], ago: 28, subject: 'INF305 : corrigé disponible', body: 'Bonjour,\n\nLe corrigé des exercices est en ligne.\n\nClaire Martin', readBy: [] },
+  // Nom de INF305 (en majuscules, sans accent)
+  { from: 'c', to: ['b', 'y'], ago: 34, subject: 'BASES DE DONNEES : exercices supplémentaires', body: 'Bonjour,\n\nVoici une nouvelle série d\'exercices.\n\nClaire Martin', readBy: [] },
+  // INF201 et INF305 : cite les deux modules de Claire
+  { from: 'c', to: ['a', 'b', 'ch', 'y'], ago: 44, subject: 'Programmation web et INF305 : planning commun', body: 'Bonjour,\n\nLes deux modules partagent le même planning ce mois-ci.\n\nClaire Martin', readBy: ['ch'] },
+  // Code de MAT101 (Hugo n'enseigne que ce module : tous ses emails y figurent)
+  { from: 'h', to: ['a', 'y'], ago: 64, subject: 'MAT101 : feuille d\'exercices 4', body: 'Bonjour,\n\nLa feuille 4 est disponible.\n\nHugo Bernard', readBy: ['a'] },
+];
+
+// Sprint 4 : 4 modules fictifs. Claire enseigne deux modules ; PRJ400 n'a pas d'enseignant.
+const modules = [
+  { code: 'INF201', name: 'Programmation web', teachers: ['c'] },
+  { code: 'INF305', name: 'Bases de données', teachers: ['c'] },
+  { code: 'MAT101', name: 'Analyse', teachers: ['h'] },
+  { code: 'PRJ400', name: 'Projet tutoré', teachers: [] },
 ];
 
 async function seed() {
@@ -80,6 +103,7 @@ async function seed() {
     }))
   );
 
+  await Module.deleteMany({});
   await Email.deleteMany({});
   await User.deleteMany({});
   const created = await User.insertMany(docs);
@@ -101,7 +125,9 @@ async function seed() {
     }))
   );
 
-  console.log(`Seed terminé : ${docs.length} utilisateurs, ${emails.length} emails (mot de passe : ${DEMO_PASSWORD})`);
+  await Module.insertMany(modules.map((m) => ({ ...m, teachers: ids(m.teachers) })));
+
+  console.log(`Seed terminé : ${docs.length} utilisateurs, ${emails.length} emails, ${modules.length} modules (mot de passe : ${DEMO_PASSWORD})`);
   for (const u of users) {
     console.log(`  - ${u.role.padEnd(10)} ${u.email}`);
   }

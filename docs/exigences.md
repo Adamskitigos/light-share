@@ -521,7 +521,7 @@
 ### Conventions
 
 - **Liste des modules :** `GET /modules`. **Page d'un module :** `GET /modules/:code`, par exemple `/modules/INF201`.
-- **« Enseigne X » :** l'adresse du compte `User` de l'expéditeur figure parmi les enseignants du module X. La comparaison des adresses est exacte (comme D10).
+- **« Enseigne X » :** le compte `User` de l'expéditeur figure dans la liste `teachers` du module X (référence au compte, pas à son adresse).
 - **« Cite le code ou le nom » :** le code ou l'intitulé du module apparaît dans le sujet ou le corps, avec les règles de détection du Sprint 3 : majuscules et accents ignorés (R2), mot ou expression entière (R3).
 - **Calcul :** la règle est appliquée au moment de la recherche, avec la liste des modules en vigueur.
 - **Affichage :** les emails sont présentés comme dans `/inbox` (expéditeur, objet, date, non lus en gras, tags), du plus récent au plus ancien, chacun avec un lien vers sa page de lecture.
