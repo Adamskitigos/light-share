@@ -34,7 +34,16 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Formulaires uniquement : extended: false n'accepte que des chaînes (ni objet ni opérateur MongoDB).
 app.use(express.urlencoded({ extended: false }));
+// Express 5 laisse req.body à undefined pour un autre format (JSON…) : on le traite comme un
+// formulaire vide, pour que les routes répondent 400 au lieu de planter (500 avec trace d'erreur).
+app.use((req, res, next) => {
+  if (req.body === undefined) {
+    req.body = {};
+  }
+  next();
+});
 
 app.use(
   session({
