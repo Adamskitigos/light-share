@@ -30,7 +30,11 @@ router.get('/inbox', requireAuth, async (req, res, next) => {
     unread: !email.readBy.some((id) => String(id) === userId),
   }));
 
-  return res.render('inbox', { user, emails: items });
+  // Message de confirmation laissé par l'envoi, affiché une seule fois.
+  const flash = req.session.flash || null;
+  delete req.session.flash;
+
+  return res.render('inbox', { user, emails: items, flash });
 });
 
 module.exports = router;

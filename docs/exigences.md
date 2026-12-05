@@ -162,7 +162,7 @@
 ### Conventions
 
 - **Lecture d'un email :** `GET /emails/:id`. Chaque ligne de la liste de `/inbox` est un lien vers cette page.
-- **Formulaire d'envoi :** `GET /emails/new`. Le formulaire est envoyé par `POST /emails`.
+- **Formulaire d'envoi :** `GET /compose`. Le formulaire est envoyé par `POST /emails/send`.
 - **Emails envoyés :** `GET /sent`. Chaque ligne de la liste est un lien vers `GET /emails/:id`.
 - **Champ destinataires :** une ou plusieurs adresses, séparées par des virgules. Les espaces autour de chaque adresse sont ignorés. La casse n'est pas modifiée (D2.4).
 - **Codes HTTP :** les mêmes qu'au Sprint 1.
@@ -228,7 +228,7 @@
 #### AC2.6 — Lecture et envoi sans être connecté
 
 - **Given** l'utilisateur n'a pas de session authentifiée
-- **When** il demande `GET /emails/<id>`, `GET /emails/new`, `POST /emails` ou `GET /sent`
+- **When** il demande `GET /emails/<id>`, `GET /compose`, `POST /emails/send` ou `GET /sent`
 - **Then** la réponse est une redirection `302` vers `/login`
 - **And** aucun email n'est renvoyé ni enregistré
 
@@ -239,14 +239,14 @@
 #### AC2.7 — Afficher le formulaire d'envoi
 
 - **Given** A est connecté
-- **When** il demande `GET /emails/new`
+- **When** il demande `GET /compose`
 - **Then** la réponse a le code `200` et affiche un formulaire avec les champs « Destinataires », « Objet » et « Message »
 - **And** `/inbox` contient un lien vers ce formulaire
 
 #### AC2.8 — Envoi réussi à un destinataire
 
 - **Given** A est connecté et B existe
-- **When** A envoie `POST /emails` avec l'adresse de B, un objet et un corps non vides
+- **When** A envoie `POST /emails/send` avec l'adresse de B, un objet et un corps non vides
 - **Then** un seul email est enregistré, avec :
   - `from` = A ;
   - `to` = [B] ;
@@ -260,7 +260,7 @@
 #### AC2.9 — Plusieurs destinataires
 
 - **Given** A est connecté, et B et C existent
-- **When** A envoie `POST /emails` avec « adresse de B, adresse de C »
+- **When** A envoie `POST /emails/send` avec « adresse de B, adresse de C »
 - **Then** un seul email est enregistré, avec `to` = [B, C]
 - **And** l'email apparaît une fois dans la boîte de B et une fois dans celle de C, non lu pour chacun
 - **And** une adresse répétée n'est enregistrée qu'une fois dans `to`
@@ -269,14 +269,14 @@
 #### AC2.10 — Destinataire inexistant dans LightShare
 
 - **Given** A est connecté et aucun compte n'existe pour l'adresse `inconnu@lightshare.test`
-- **When** A envoie `POST /emails` avec cette adresse comme seul destinataire, ou avec uniquement des adresses inconnues
+- **When** A envoie `POST /emails/send` avec cette adresse comme seul destinataire, ou avec uniquement des adresses inconnues
 - **Then** la réponse a le code `400` et suit la règle « Formulaire refusé »
 - **And** le message liste toutes les adresses inconnues : « Destinataire inconnu dans LightShare : inconnu@lightshare.test »
 
 #### AC2.11 — Plusieurs destinataires dont un inexistant
 
 - **Given** A est connecté, B existe et `inconnu@lightshare.test` n'existe pas
-- **When** A envoie `POST /emails` avec « adresse de B, inconnu@lightshare.test »
+- **When** A envoie `POST /emails/send` avec « adresse de B, inconnu@lightshare.test »
 - **Then** l'email est enregistré avec `to` = [B] uniquement (D2.3)
 - **And** la réponse est une redirection `302` vers `/inbox`, qui affiche « Email envoyé. » et l'avertissement « Adresses ignorées (inconnues dans LightShare) : inconnu@lightshare.test »
 - **And** B reçoit l'email. Aucun document ne référence l'adresse inconnue
@@ -284,7 +284,7 @@
 #### AC2.12 — Adresse mal formée
 
 - **Given** A est connecté
-- **When** A envoie `POST /emails` avec une adresse qui n'a pas la forme `texte@domaine.extension` (par exemple `alice`, `alice@`, `@lightshare.test`, `alice lightshare.test`)
+- **When** A envoie `POST /emails/send` avec une adresse qui n'a pas la forme `texte@domaine.extension` (par exemple `alice`, `alice@`, `@lightshare.test`, `alice lightshare.test`)
 - **Then** la réponse a le code `400` et suit la règle « Formulaire refusé », même si d'autres adresses du champ sont valides : une faute de frappe doit être corrigée, contrairement à une adresse inconnue (AC2.11)
 - **And** le message est « Adresse invalide : <adresse> »
 - **And** la base n'est pas interrogée pour cette adresse : une adresse mal formée est signalée comme invalide, pas comme inconnue
@@ -292,41 +292,41 @@
 #### AC2.13 — Casse de l'adresse du destinataire
 
 - **Given** A est connecté et le compte de B est enregistré en minuscules
-- **When** A envoie `POST /emails` avec l'adresse de B écrite en majuscules
+- **When** A envoie `POST /emails/send` avec l'adresse de B écrite en majuscules
 - **Then** l'adresse est comparée telle quelle, comme pour la connexion (D2.4, D10)
 - **And** elle est traitée comme une adresse inconnue : refus si c'est la seule (AC2.10), adresse ignorée avec un avertissement sinon (AC2.11)
 
 #### AC2.14 — Aucun destinataire
 
 - **Given** A est connecté
-- **When** A envoie `POST /emails` avec le champ destinataires vide, ou ne contenant que des virgules et des espaces
+- **When** A envoie `POST /emails/send` avec le champ destinataires vide, ou ne contenant que des virgules et des espaces
 - **Then** la réponse a le code `400` et suit la règle « Formulaire refusé »
 - **And** le message est « Veuillez indiquer au moins un destinataire. »
 
 #### AC2.15 — Objet vide
 
 - **Given** A est connecté et B existe
-- **When** A envoie `POST /emails` à B avec un objet vide, ou ne contenant que des espaces, et un corps non vide
+- **When** A envoie `POST /emails/send` à B avec un objet vide, ou ne contenant que des espaces, et un corps non vide
 - **Then** l'email est envoyé (D2.5) et l'objet est enregistré comme une chaîne vide
 - **And** l'objet s'affiche « (sans objet) » dans `/inbox`, dans `/sent` et sur la page de lecture
 
 #### AC2.16 — Corps vide
 
 - **Given** A est connecté et B existe
-- **When** A envoie `POST /emails` à B avec un objet non vide et un corps vide, ou ne contenant que des espaces et des retours à la ligne
+- **When** A envoie `POST /emails/send` à B avec un objet non vide et un corps vide, ou ne contenant que des espaces et des retours à la ligne
 - **Then** la réponse a le code `400` et suit la règle « Formulaire refusé » (D2.6)
 - **And** le message est « Veuillez saisir un message. »
 
 #### AC2.17 — L'expéditeur ne peut pas être falsifié
 
 - **Given** A est connecté
-- **When** A envoie `POST /emails` en ajoutant des champs `from`, `sentAt` ou `readBy` à la requête
+- **When** A envoie `POST /emails/send` en ajoutant des champs `from`, `sentAt` ou `readBy` à la requête
 - **Then** ces champs sont ignorés : `from` = A, `sentAt` = l'heure du serveur, `readBy` vide
 
 #### AC2.18 — Longueur des champs
 
 - **Given** A est connecté et B existe
-- **When** A envoie `POST /emails` avec un objet, un corps ou une liste de destinataires longs
+- **When** A envoie `POST /emails/send` avec un objet, un corps ou une liste de destinataires longs
 - **Then** l'application n'applique aucune limite propre (D2.7)
 - **And** seule la taille maximale d'une requête Express s'applique (100 ko par défaut). Au-delà, la réponse a le code `413` et rien n'est enregistré
 

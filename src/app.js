@@ -7,6 +7,7 @@ const { MongoStore } = require('connect-mongo');
 const authRoutes = require('./routes/auth');
 const inboxRoutes = require('./routes/inbox');
 const emailRoutes = require('./routes/emails');
+const composeRoutes = require('./routes/compose');
 
 const SESSION_DURATION_MS = 60 * 60 * 1000; // 60 minutes (D9)
 
@@ -56,6 +57,7 @@ app.use(
 
 app.use(authRoutes);
 app.use(inboxRoutes);
+app.use(composeRoutes);
 app.use(emailRoutes);
 
 module.exports = app;

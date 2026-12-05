@@ -16,9 +16,10 @@ const emailSchema = new mongoose.Schema(
         message: 'Un email doit avoir au moins un destinataire.',
       },
     },
+    // Objet facultatif : un email sans objet est accepté (D2.5).
     subject: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     body: {
