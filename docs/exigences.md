@@ -157,13 +157,14 @@
 > - si un destinataire n'existe pas, un message d'erreur s'affiche et l'email n'est pas enregistré ;
 > - seuls les champs destinataire, objet et corps existent : pas de CC, de fil de discussion ni de pièce jointe.
 >
-> Chaque cas non évident est marqué **À DÉCIDER**, avec deux options (voir le tableau en fin de section).
+> Les cas non évidents ont été tranchés : voir les décisions D2.1 à D2.8 en fin de section.
 
 ### Conventions
 
 - **Lecture d'un email :** `GET /emails/:id`. Chaque ligne de la liste de `/inbox` est un lien vers cette page.
 - **Formulaire d'envoi :** `GET /emails/new`. Le formulaire est envoyé par `POST /emails`.
-- **Champ destinataires :** une ou plusieurs adresses, séparées par des virgules. Les espaces autour de chaque adresse sont ignorés.
+- **Emails envoyés :** `GET /sent`. Chaque ligne de la liste est un lien vers `GET /emails/:id`.
+- **Champ destinataires :** une ou plusieurs adresses, séparées par des virgules. Les espaces autour de chaque adresse sont ignorés. La casse n'est pas modifiée (D2.4).
 - **Codes HTTP :** les mêmes qu'au Sprint 1.
   - `200` pour une page affichée ;
   - `302` pour une redirection ;
@@ -206,11 +207,9 @@
 
 - **Given** B est connecté et n'est ni l'expéditeur ni un destinataire de E
 - **When** B demande `GET /emails/<id de E>`
-- **Then** ni le contenu ni l'objet de E ne sont renvoyés
+- **Then** la réponse a le code `404` et est identique à celle d'un email inexistant (AC2.4) : elle ne révèle pas que E existe (D2.1)
+- **And** ni le contenu ni l'objet de E ne sont renvoyés
 - **And** `readBy` de E n'est pas modifié
-- **And** la réponse est **À DÉCIDER (D2.1)** :
-  - option a : `404`, exactement comme pour un email inexistant (on ne révèle pas que l'email existe) ;
-  - option b : `403` « Accès refusé ».
 
 #### AC2.4 — Email inexistant ou identifiant mal formé
 
@@ -222,14 +221,14 @@
 
 - **Given** P est connecté et a envoyé E, sans en être destinataire
 - **When** P demande `GET /emails/<id de E>`
-- **Then** **À DÉCIDER (D2.2)** :
-  - option a : l'email s'affiche (`200`), comme dans AC2.1, sans modifier `readBy` ;
-  - option b : P est traité comme un autre utilisateur (même réponse qu'AC2.3). L'expéditeur ne peut pas relire ce qu'il a envoyé.
+- **Then** la réponse a le code `200` et l'email s'affiche comme dans AC2.1 (D2.2)
+- **And** `readBy` de E n'est pas modifié : P n'est pas destinataire
+- **And** si P est aussi destinataire de E, la règle de AC2.2 s'applique
 
 #### AC2.6 — Lecture et envoi sans être connecté
 
 - **Given** l'utilisateur n'a pas de session authentifiée
-- **When** il demande `GET /emails/<id>`, `GET /emails/new` ou `POST /emails`
+- **When** il demande `GET /emails/<id>`, `GET /emails/new`, `POST /emails` ou `GET /sent`
 - **Then** la réponse est une redirection `302` vers `/login`
 - **And** aucun email n'est renvoyé ni enregistré
 
@@ -256,7 +255,7 @@
   - `readBy` vide.
 - **And** la réponse est une redirection `302` vers `/inbox`, qui affiche le message « Email envoyé. »
 - **And** l'email apparaît en tête de la boîte de B, en non lu
-- **And** l'email n'apparaît pas dans la boîte de A (sauf si A en est aussi destinataire)
+- **And** l'email n'apparaît pas dans la boîte de A (sauf si A en est aussi destinataire), mais apparaît en tête de ses emails envoyés (AC2.19)
 
 #### AC2.9 — Plusieurs destinataires
 
@@ -270,23 +269,23 @@
 #### AC2.10 — Destinataire inexistant dans LightShare
 
 - **Given** A est connecté et aucun compte n'existe pour l'adresse `inconnu@lightshare.test`
-- **When** A envoie `POST /emails` avec cette adresse comme seul destinataire
+- **When** A envoie `POST /emails` avec cette adresse comme seul destinataire, ou avec uniquement des adresses inconnues
 - **Then** la réponse a le code `400` et suit la règle « Formulaire refusé »
-- **And** le message est « Destinataire inconnu dans LightShare : inconnu@lightshare.test »
+- **And** le message liste toutes les adresses inconnues : « Destinataire inconnu dans LightShare : inconnu@lightshare.test »
 
 #### AC2.11 — Plusieurs destinataires dont un inexistant
 
 - **Given** A est connecté, B existe et `inconnu@lightshare.test` n'existe pas
 - **When** A envoie `POST /emails` avec « adresse de B, inconnu@lightshare.test »
-- **Then** **À DÉCIDER (D2.3)** :
-  - option a : l'envoi est entièrement refusé (`400`, message listant toutes les adresses inconnues, rien n'est enregistré, B ne reçoit rien). C'est le prolongement direct de la décision du cadrage ;
-  - option b : l'email est envoyé aux seuls destinataires existants, et un avertissement liste les adresses ignorées.
+- **Then** l'email est enregistré avec `to` = [B] uniquement (D2.3)
+- **And** la réponse est une redirection `302` vers `/inbox`, qui affiche « Email envoyé. » et l'avertissement « Adresses ignorées (inconnues dans LightShare) : inconnu@lightshare.test »
+- **And** B reçoit l'email. Aucun document ne référence l'adresse inconnue
 
 #### AC2.12 — Adresse mal formée
 
 - **Given** A est connecté
 - **When** A envoie `POST /emails` avec une adresse qui n'a pas la forme `texte@domaine.extension` (par exemple `alice`, `alice@`, `@lightshare.test`, `alice lightshare.test`)
-- **Then** la réponse a le code `400` et suit la règle « Formulaire refusé »
+- **Then** la réponse a le code `400` et suit la règle « Formulaire refusé », même si d'autres adresses du champ sont valides : une faute de frappe doit être corrigée, contrairement à une adresse inconnue (AC2.11)
 - **And** le message est « Adresse invalide : <adresse> »
 - **And** la base n'est pas interrogée pour cette adresse : une adresse mal formée est signalée comme invalide, pas comme inconnue
 
@@ -294,9 +293,8 @@
 
 - **Given** A est connecté et le compte de B est enregistré en minuscules
 - **When** A envoie `POST /emails` avec l'adresse de B écrite en majuscules
-- **Then** **À DÉCIDER (D2.4)** :
-  - option a : l'adresse est mise en minuscules avant la recherche, et l'email est envoyé à B (comportement habituel des messageries) ;
-  - option b : comparaison exacte, comme la connexion (D10). L'adresse est refusée comme inconnue (AC2.10).
+- **Then** l'adresse est comparée telle quelle, comme pour la connexion (D2.4, D10)
+- **And** elle est traitée comme une adresse inconnue : refus si c'est la seule (AC2.10), adresse ignorée avec un avertissement sinon (AC2.11)
 
 #### AC2.14 — Aucun destinataire
 
@@ -309,17 +307,15 @@
 
 - **Given** A est connecté et B existe
 - **When** A envoie `POST /emails` à B avec un objet vide, ou ne contenant que des espaces, et un corps non vide
-- **Then** **À DÉCIDER (D2.5)** :
-  - option a : envoi refusé (`400`, « Formulaire refusé », message « Veuillez saisir un objet. ») ;
-  - option b : envoi accepté. L'objet est enregistré vide et s'affiche « (sans objet) » dans la liste et la page de lecture.
+- **Then** l'email est envoyé (D2.5) et l'objet est enregistré comme une chaîne vide
+- **And** l'objet s'affiche « (sans objet) » dans `/inbox`, dans `/sent` et sur la page de lecture
 
 #### AC2.16 — Corps vide
 
 - **Given** A est connecté et B existe
 - **When** A envoie `POST /emails` à B avec un objet non vide et un corps vide, ou ne contenant que des espaces et des retours à la ligne
-- **Then** **À DÉCIDER (D2.6)** :
-  - option a : envoi refusé (`400`, « Formulaire refusé », message « Veuillez saisir un message. ») ;
-  - option b : envoi accepté avec un corps vide.
+- **Then** la réponse a le code `400` et suit la règle « Formulaire refusé » (D2.6)
+- **And** le message est « Veuillez saisir un message. »
 
 #### AC2.17 — L'expéditeur ne peut pas être falsifié
 
@@ -327,21 +323,43 @@
 - **When** A envoie `POST /emails` en ajoutant des champs `from`, `sentAt` ou `readBy` à la requête
 - **Then** ces champs sont ignorés : `from` = A, `sentAt` = l'heure du serveur, `readBy` vide
 
-#### AC2.18 — Longueur maximale des champs
+#### AC2.18 — Longueur des champs
 
 - **Given** A est connecté et B existe
-- **When** A envoie `POST /emails` avec un objet ou un corps très long
-- **Then** **À DÉCIDER (D2.7)** :
-  - option a : des limites sont fixées (par exemple 200 caractères pour l'objet, 10 000 pour le corps, 20 destinataires) et leur dépassement suit la règle « Formulaire refusé » ;
-  - option b : aucune limite propre à l'application, seule la taille maximale d'une requête Express s'applique.
+- **When** A envoie `POST /emails` avec un objet, un corps ou une liste de destinataires longs
+- **Then** l'application n'applique aucune limite propre (D2.7)
+- **And** seule la taille maximale d'une requête Express s'applique (100 ko par défaut). Au-delà, la réponse a le code `413` et rien n'est enregistré
+
+---
+
+### Emails envoyés
+
+#### AC2.19 — Liste des emails envoyés
+
+- **Given** A est connecté et a envoyé plusieurs emails, à des dates différentes
+- **When** A demande `GET /sent`
+- **Then** la réponse a le code `200` et affiche les emails dont A est l'expéditeur, du plus récent au plus ancien (D2.8)
+- **And** chaque email affiche les destinataires (noms), l'objet et la date d'envoi
+- **And** chaque ligne est un lien vers la page de lecture (AC2.5)
+- **And** `/inbox` et `/sent` contiennent chacun un lien vers l'autre
+
+#### AC2.20 — Aucun email envoyé
+
+- **Given** A est connecté et n'a envoyé aucun email
+- **When** A demande `GET /sent`
+- **Then** la réponse a le code `200` et affiche « Aucun email envoyé. » à la place de la liste
+
+#### AC2.21 — Isolation des emails envoyés
+
+- **Given** A et B sont connectés tour à tour, et B a envoyé un email à C
+- **When** A demande `GET /sent`
+- **Then** l'email de B n'apparaît pas
+- **And** un email reçu par A n'apparaît pas non plus dans `/sent` de A
 
 ---
 
 ### Hors Sprint 2
 
-- **Page « Envoyés »** : liste des emails envoyés par l'utilisateur. À DÉCIDER (D2.8) :
-  - option a : ajoutée au Sprint 2 (elle suppose l'option a de D2.2) ;
-  - option b : reportée.
 - **Tags d'importance** : ils seront calculés à l'enregistrement de l'email lors du sprint des mots-clés. Au Sprint 2, aucun tag n'est calculé.
 - **Répondre, transférer, marquer comme non lu, supprimer** : non demandés.
 - **Protection CSRF du formulaire d'envoi** : signalée dans la revue du Sprint 1, non traitée ici.
@@ -350,13 +368,13 @@
 
 ### Décisions (Sprint 2)
 
-| # | Question | Option a | Option b | Critères |
-|---|---|---|---|---|
-| D2.1 | Réponse quand on ouvre l'email d'un autre | `404`, comme un email inexistant | `403` « Accès refusé » | AC2.3 |
-| D2.2 | L'expéditeur peut-il relire un email envoyé ? | Oui | Non, même réponse qu'AC2.3 | AC2.5 |
-| D2.3 | Plusieurs destinataires dont un inconnu | Tout refuser | Envoyer aux destinataires existants, avec un avertissement | AC2.11 |
-| D2.4 | Casse de l'adresse du destinataire | Mise en minuscules | Comparaison exacte (comme D10) | AC2.13 |
-| D2.5 | Objet vide | Refusé | Accepté, affiché « (sans objet) » | AC2.15 |
-| D2.6 | Corps vide | Refusé | Accepté | AC2.16 |
-| D2.7 | Longueurs maximales | Limites fixées | Pas de limite propre | AC2.18 |
-| D2.8 | Page « Envoyés » | Au Sprint 2 | Reportée | Hors Sprint 2 |
+| # | Question | Décision | Critères |
+|---|---|---|---|
+| D2.1 | Réponse quand on ouvre l'email d'un autre | a : `404`, comme un email inexistant | AC2.3 |
+| D2.2 | L'expéditeur peut-il relire un email envoyé ? | a : oui | AC2.5 |
+| D2.3 | Plusieurs destinataires dont un inconnu | b : envoi aux destinataires existants, avec un avertissement | AC2.11 |
+| D2.4 | Casse de l'adresse du destinataire | b : comparaison exacte (comme D10) | AC2.13 |
+| D2.5 | Objet vide | b : accepté, affiché « (sans objet) » | AC2.15 |
+| D2.6 | Corps vide | a : refusé | AC2.16 |
+| D2.7 | Longueurs maximales | b : pas de limite propre, limite Express de 100 ko | AC2.18 |
+| D2.8 | Page « Envoyés » | a : au Sprint 2 | AC2.19 à AC2.21 |
