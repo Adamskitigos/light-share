@@ -1,0 +1,56 @@
+<%- include('partials/head', { title: 'Recherche par module' }) %>
+<%- include('partials/app-nav', { user, active: 'search' }) %>
+
+<main class="container py-4">
+  <h1 class="h4 mb-3">Recherche par module</h1>
+
+  <form method="get" action="/search" class="row g-2 align-items-end mb-4">
+    <div class="col-sm-8 col-md-6">
+      <label for="module" class="form-label">Module</label>
+      <select id="module" name="module" class="form-select">
+        <option value="">— Choisir un module —</option>
+        <% modules.forEach((m) => { %>
+          <option value="<%= m.code %>" <%= m.code === selected ? 'selected' : '' %>><%= m.code %> — <%= m.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Rechercher</button>
+    </div>
+  </form>
+
+  <% if (notFound) { %>
+    <div class="alert alert-warning" role="alert" id="search-not-found">Module introuvable.</div>
+  <% } else if (result) { %>
+    <section class="mb-4">
+      <h2 class="h5"><%= result.module.code %> — <%= result.module.name %></h2>
+      <% if (result.teachers.length === 0) { %>
+        <p class="text-muted" id="search-no-teacher">Aucun enseignant n'est rattaché à ce module.</p>
+      <% } else { %>
+        <p class="mb-0">Enseignant(s) :</p>
+        <ul id="search-teachers">
+          <% result.teachers.forEach((t) => { %>
+            <li><%= t.name %> <span class="text-muted">&lt;<%= t.email %>&gt;</span></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+
+    <% if (result.emails.length === 0) { %>
+      <p class="text-muted" id="search-empty">Aucun email pour ce module.</p>
+    <% } else { %>
+      <div class="list-group" id="search-results">
+        <% result.emails.forEach((email) => { %>
+          <a href="/emails/<%= email.id %>" class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+             data-email-id="<%= email.id %>" data-important="<%= email.important %>">
+            <span class="text-truncate" style="width: 12rem;" title="<%= email.fromEmail %>"><%= email.fromName %></span>
+            <span class="flex-grow-1 text-truncate"><%= email.subject || '(sans objet)' %></span>
+            <% if (email.important) { %><span class="badge text-bg-danger" data-badge="important">Important</span><% } %>
+            <time class="text-nowrap" datetime="<%= email.sentAtIso %>"><%= email.sentAtLabel %></time>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

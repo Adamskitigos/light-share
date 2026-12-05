@@ -1,0 +1,32 @@
+<%- include('partials/head', { title: 'Modules' }) %>
+<%- include('partials/app-nav', { user, active: 'modules' }) %>
+
+<main class="container py-4">
+  <h1 class="h4 mb-3">Modules</h1>
+
+  <% if (modules.length === 0) { %>
+    <p class="text-muted" id="modules-empty">Aucun module.</p>
+  <% } else { %>
+    <table class="table bg-white align-middle" id="modules-list">
+      <thead>
+        <tr><th scope="col">Code</th><th scope="col">Intitulé</th><th scope="col">Enseignant(s)</th></tr>
+      </thead>
+      <tbody>
+        <% modules.forEach((m) => { %>
+          <tr data-module="<%= m.code %>">
+            <td><a href="/modules/<%= encodeURIComponent(m.code) %>"><%= m.code %></a></td>
+            <td><a href="/modules/<%= encodeURIComponent(m.code) %>"><%= m.name %></a></td>
+            <td>
+              <% if (m.teachers.length === 0) { %>
+                <span class="text-muted">Aucun enseignant</span>
+              <% } else { %>
+                <% m.teachers.forEach((t, i) => { %><%= i > 0 ? ', ' : '' %><%= t.name %> <span class="text-muted small">&lt;<%= t.email %>&gt;</span><% }) %>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

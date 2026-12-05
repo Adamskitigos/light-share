@@ -3,22 +3,14 @@
  * Fonction pure : ni MongoDB ni Express.
  */
 const KEYWORDS = require('../config/keywords');
+const { normalize, phrasePattern } = require('../utils/text');
 
-// R2 : décompose les lettres accentuées (é -> e + accent), retire les accents, passe en minuscules.
-function normalize(text) {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
-
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-// R3 : le mot-clé n'est ni précédé ni suivi d'une lettre ou d'un chiffre (mot entier).
-// R4 : un « s » final facultatif (pluriel simple).
+// R2 : normalize() retire les accents et passe en minuscules (texte et mots-clés).
+// R3 : phrasePattern() exige un mot entier (ni lettre ni chiffre avant ou après).
+// R4 : option plural, un « s » final facultatif (pluriel simple).
 // Les espaces d'une expression acceptent n'importe quel blanc (espace, retour à la ligne).
 function keywordPattern(keyword) {
-  const body = escapeRegExp(normalize(keyword)).replace(/ +/g, '\\s+');
-  return new RegExp(`(?<![\\p{L}\\p{N}])${body}s?(?![\\p{L}\\p{N}])`, 'u');
+  return phrasePattern(keyword, { plural: true });
 }
 
 // Expressions compilées une seule fois, au chargement du module.

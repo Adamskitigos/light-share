@@ -656,7 +656,7 @@
 | # | Décision | Critères |
 |---|---|---|
 | D4.1 | Un email apparaît pour X si son expéditeur enseigne X et cite le code ou le nom de X ; si l'enseignant n'enseigne que X, tous ses emails apparaissent | AC4.5 à AC4.9, AC4.13 |
-| D4.2 | Routes `GET /modules` et `GET /modules/:code` ; module inconnu : `404` | AC4.1 à AC4.3 |
+| D4.2 | Routes `GET /modules` et `GET /modules/:code`, plus `GET /search?module=CODE` (liste déroulante, même page de résultats) ; module inconnu : `404` | AC4.1 à AC4.3 |
 | D4.3 | Citation détectée avec les règles R2 et R3 du Sprint 3 | AC4.7 |
 | D4.4 | Seuls les emails reçus par l'utilisateur sont cherchés | AC4.10 |
 | D4.5 | Règle appliquée au moment de la recherche, avec la liste des modules en vigueur | AC4.13 |

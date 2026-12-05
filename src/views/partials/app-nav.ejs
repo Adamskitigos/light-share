@@ -4,6 +4,8 @@
     <div class="d-flex align-items-center gap-3">
       <a href="/inbox" class="<%= active === 'inbox' ? 'fw-bold' : '' %>">Boîte de réception</a>
       <a href="/important" class="<%= active === 'important' ? 'fw-bold' : '' %>">Importants</a>
+      <a href="/modules" class="<%= active === 'modules' ? 'fw-bold' : '' %>">Modules</a>
+      <a href="/search" class="<%= active === 'search' ? 'fw-bold' : '' %>">Par module</a>
       <span class="text-muted"><%= user.name %></span>
       <form method="post" action="/logout" class="m-0">
         <button type="submit" class="btn btn-link p-0">Se déconnecter</button>
