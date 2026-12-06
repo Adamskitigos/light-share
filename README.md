@@ -1,42 +1,66 @@
 # LightShare
 
-Client mail web léger pour étudiants, réalisé dans le cadre d'un projet universitaire.
+Client mail web léger pour étudiants. Il détecte les emails importants (examens, cours, échéances) et permet de retrouver les emails d'un enseignant à partir d'un module.
 
-LightShare permet de se connecter, consulter sa boîte de réception, lire et envoyer des emails, repérer les emails importants (examens, cours, échéances) et retrouver les emails d'un enseignant à partir d'un module.
+Projet intégré de l'UE « IA avancée pour le développement logiciel », Master 2 Technologies de l'Internet, Université de Pau et des Pays de l'Adour, 2026–2027. Le projet a été développé en collaboration avec un agent IA (Claude Code), selon une méthode agile en 4 sprints.
 
-> **Messagerie simulée.** Aucun serveur mail n'est utilisé : les emails sont des documents stockés dans MongoDB, et l'envoi se fait uniquement entre comptes LightShare. Toutes les données du seed sont fictives.
-
----
-
-## Sommaire
-
-- [Stack technique](#stack-technique)
-- [Installation](#installation)
-- [Lancer l'application](#lancer-lapplication)
-- [Comptes de démonstration](#comptes-de-démonstration)
-- [Fonctionnalités](#fonctionnalités)
-- [Routes](#routes)
-- [Tests et qualité](#tests-et-qualité)
-- [Structure du projet](#structure-du-projet)
-- [Documentation et décisions](#documentation-et-décisions)
-- [Sécurité](#sécurité)
-- [Limites connues](#limites-connues)
+> **Données fictives.** La messagerie est simulée dans MongoDB : aucun serveur mail n'est utilisé, aucun email réel n'est envoyé. Tous les comptes, noms et messages sont fictifs.
 
 ---
 
-## Stack technique
+## Informations de remise
 
-| Élément | Choix |
-|---|---|
-| Serveur | Node.js 20 ou plus, Express 5 |
-| Base de données | MongoDB (local), Mongoose |
-| Vues | EJS, Bootstrap 5 chargé par CDN |
-| Sessions | `express-session`, stockées dans MongoDB avec `connect-mongo` |
-| Mots de passe | `bcryptjs` (hachage bcrypt, sans compilation native) |
-| Tests | Jest, Supertest, `mongodb-memory-server` (base en mémoire) |
-| Qualité | ESLint |
+| Élément | Valeur |
+| --- | --- |
+| Groupe | Yassine JADOR, Adam EL MATNI |
+| Enseignant | Ahang ZUO |
+| Dépôt | https://github.com/Adamskitigos/light-share |
+| Version remise | tag Git `rendu-final` |
+| Date de remise | 6 décembre 2026 |
+| Rapport final | [`rapport/Rapport_LightShare.pdf`](rapport/Rapport_LightShare.pdf) |
+| Traces des interactions avec l'IA | [`ai-traces/`](ai-traces/) |
 
-Le code utilise CommonJS (`require`).
+Les fichiers de l'archive déposée sur eLearn correspondent exactement au tag `rendu-final`.
+
+---
+
+## Où trouver quoi (pour l'examen du projet)
+
+Ordre de lecture conseillé :
+
+1. **Le rapport** : `rapport/Rapport_LightShare.pdf`, 3 à 4 pages. Il présente le problème, la démarche de collaboration avec l'IA, les résultats et le bilan critique.
+2. **Les traces IA** : `ai-traces/`. Elles contiennent toutes les interactions, y compris les erreurs et les propositions rejetées (détail plus bas).
+3. **Les exigences** : `docs/exigences.md`. C'est le document de référence du projet. On y trouve les critères d'acceptation Given / When / Then (AC1.x à AC4.x) et toutes les décisions prises par le groupe (D1 à D12, D2.1 à D2.9, D3.x, D4.x).
+4. **Les tests** : `tests/`. Chaque test porte dans son nom l'identifiant du critère qu'il vérifie (par exemple `AC2.3`), ce qui relie chaque test à son exigence.
+5. **L'historique Git** : `git log --oneline`. Il y a un commit par unité de code terminée et testée.
+
+---
+
+## Structure du dépôt
+
+```
+light-share/
+├── README.md                 ce fichier
+├── package.json              scripts : start, seed, test, lint
+├── .env.example              modèle de configuration (sans secret)
+├── eslint.config.js
+├── jest.setup.js             secret de session utilisé uniquement par les tests
+├── src/
+│   ├── app.js                application Express (sans listen, pour les tests)
+│   ├── server.js             démarrage : connexion MongoDB puis écoute
+│   ├── config/keywords.js    dictionnaire des mots-clés (tags d'importance)
+│   ├── models/               User, Email, Module (Mongoose)
+│   ├── routes/               auth, inbox, emails, compose, important, search
+│   ├── services/             tags.js (detectTags), moduleSearch.js (findEmailsByModule)
+│   ├── middlewares/          requireAuth
+│   ├── utils/                normalisation du texte, formatage des dates
+│   └── views/                vues EJS avec Bootstrap
+├── seed/seed.js              données fictives : 7 comptes, 34 emails, 4 modules
+├── tests/                    10 fichiers de tests Jest + Supertest
+├── docs/exigences.md         critères d'acceptation et décisions
+├── ai-traces/                traces des interactions avec l'IA
+└── rapport/Rapport_LightShare.pdf rapport final
+```
 
 ---
 
@@ -44,246 +68,127 @@ Le code utilise CommonJS (`require`).
 
 ### Prérequis
 
-- **Node.js 20.19 ou plus** (`node -v`).
-- **MongoDB** installé en local. Sur macOS avec Homebrew :
+- **Node.js 20 ou plus récent** (développé et testé sous Node 26).
+- **MongoDB** installé en local.
 
-  ```bash
-  brew tap mongodb/brew
-  brew install mongodb-community
-  brew services start mongodb-community
-  mongosh --eval "db.runCommand({ ping: 1 })"   # attendu : { ok: 1 }
-  ```
-
-  Pour l'arrêter : `brew services stop mongodb-community`.
-
-> **Attention (macOS) :** l'installation de `mongodb-community` installe aussi une version récente de Node.js dans `/opt/homebrew/bin`, qui peut passer avant votre version habituelle. Vérifiez `node -v` après l'installation, et utilisez `nvm` si besoin.
-
-### Étapes
+Installation de MongoDB sous macOS, avec Homebrew :
 
 ```bash
-git clone <url-du-dépôt> lightshare
-cd lightshare
+brew tap mongodb/brew
+brew install mongodb-community
+brew services start mongodb-community
+mongosh --eval "db.runCommand({ ping: 1 })"   # résultat attendu : { ok: 1 }
+```
+
+> **Attention :** Homebrew installe aussi une version récente de Node.js, nécessaire à `mongosh`, qui peut passer avant la vôtre dans le PATH. Vérifiez avec `node -v`.
+
+### Configuration
+
+```bash
+git clone https://github.com/Adamskitigos/light-share.git
+cd light-share
+git checkout rendu-final
 npm install
 cp .env.example .env
 ```
 
-Puis éditez `.env` :
-
-| Variable | Rôle | Exemple |
-|---|---|---|
-| `MONGO_URI` | Adresse de la base MongoDB | `mongodb://127.0.0.1:27017/lightshare` |
-| `PORT` | Port HTTP du serveur (3000 par défaut) | `3000` |
-| `SESSION_SECRET` | Secret de signature des sessions | une longue chaîne aléatoire |
-
-Pour générer un secret :
+Dans `.env`, remplacez `SESSION_SECRET` par une valeur aléatoire :
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Le serveur refuse de démarrer si `MONGO_URI` ou `SESSION_SECRET` manque. Le fichier `.env` est ignoré par git : ne le committez jamais.
+| Variable | Rôle | Valeur par défaut |
+| --- | --- | --- |
+| `MONGO_URI` | adresse de la base | `mongodb://127.0.0.1:27017/lightshare` |
+| `PORT` | port du serveur | `3000` |
+| `SESSION_SECRET` | secret des sessions (obligatoire) | à générer |
 
----
+Le serveur refuse de démarrer si `MONGO_URI` ou `SESSION_SECRET` manque.
 
-## Lancer l'application
+### Lancement
 
 ```bash
-npm run seed    # remplit la base avec des données fictives
-npm start       # démarre le serveur
+npm run seed    # ATTENTION : vide puis remplit la base indiquée dans MONGO_URI
+npm start
 ```
 
-Sortie attendue :
+Ouvrez ensuite http://localhost:3000/login.
 
-```
-MongoDB connecté (base "lightshare")
-LightShare démarré sur http://localhost:3000
-```
+### Comptes de démonstration
 
-Ouvrez <http://localhost:3000/login>.
+Le seed crée 7 comptes fictifs (3 enseignants, 4 étudiants) en `@lightshare.test`. Ils ont tous le mot de passe `demo1234`. La liste complète des adresses s'affiche à la fin de `npm run seed`.
 
-> **Le seed est destructif :** il vide les collections `users`, `emails` et `modules` avant de les remplir. Ne le lancez jamais sur une base qui contient des données à conserver. Les dates des emails sont calculées par rapport au moment où le seed est lancé.
+Il crée aussi 4 modules :
 
-### Scripts npm
-
-| Commande | Action |
-|---|---|
-| `npm start` | Démarre le serveur (`src/server.js`) |
-| `npm run seed` | Recrée les données de démonstration (`seed/seed.js`) |
-| `npm test` | Lance tous les tests (Jest) |
-| `npm run lint` | Vérifie le code (ESLint) |
-
-Un contrôle de santé est disponible sur `GET /health`, qui répond `{"status":"ok"}`.
-
----
-
-## Comptes de démonstration
-
-Tous les comptes créés par le seed ont le mot de passe **`demo1234`**. Ce sont des comptes fictifs, réservés au développement.
-
-| Rôle | Nom | Email |
-|---|---|---|
-| Enseignante | Claire Martin | `claire.martin@lightshare.test` |
-| Enseignant | Hugo Bernard | `hugo.bernard@lightshare.test` |
-| Enseignante | Nadia Rousseau | `nadia.rousseau@lightshare.test` |
-| Étudiante | Alice Durand | `alice.durand@lightshare.test` |
-| Étudiant | Bastien Leroy | `bastien.leroy@lightshare.test` |
-| Étudiante | Chloé Petit | `chloe.petit@lightshare.test` |
-| Étudiant | Yanis Moreau | `yanis.moreau@lightshare.test` |
-
-L'email de connexion est comparé **exactement** : saisissez-le en minuscules, sans espace.
-
-Le seed crée aussi **34 emails** et **4 modules** :
-
-| Code | Intitulé | Enseignant(s) |
-|---|---|---|
-| `INF201` | Programmation web | Claire Martin |
-| `INF305` | Bases de données | Claire Martin |
-| `MAT101` | Analyse | Hugo Bernard |
-| `PRJ400` | Projet tutoré | *(aucun)* |
-
----
-
-## Fonctionnalités
-
-### Sprint 1 — Connexion et boîte de réception
-
-- Connexion par email et mot de passe, avec un message d'erreur identique pour un email inconnu et un mot de passe faux.
-- Session de 60 minutes d'inactivité, stockée dans MongoDB ; déconnexion.
-- Boîte de réception : emails reçus, du plus récent au plus ancien, non lus en gras. Chaque utilisateur ne voit que ses propres emails.
-
-### Sprint 2 — Lire et envoyer un email
-
-- Lecture d'un email : expéditeur, destinataires, objet, date, corps. L'ouvrir le marque comme lu pour ce destinataire seulement.
-- Envoi à un ou plusieurs destinataires, séparés par des virgules :
-  - une adresse mal formée ou un corps vide bloquent l'envoi ;
-  - un objet vide est accepté et s'affiche « (sans objet) » ;
-  - les adresses inconnues sont ignorées avec un avertissement ; si aucune n'existe, l'envoi est refusé.
-- Un email envoyé à plusieurs destinataires est **un seul document** MongoDB.
-
-### Sprint 3 — Emails importants
-
-- Tags **Examen**, **Cours** et **Échéance**, détectés par mots-clés dans l'objet et le corps, calculés à l'enregistrement de l'email. Un email est important s'il a au moins un tag.
-- Règles de détection : majuscules et accents ignorés, mot entier uniquement (« CC » ne se déclenche pas dans « accord »), pluriel simple accepté.
-- Badges de tags dans les listes et sur la page de lecture.
-- Page **Importants** (`/important`) avec un filtre par tag.
-- Chaque destinataire peut forcer un email en « important » ou « non important » ; son choix l'emporte sur les tags, pour lui seul.
-
-Le dictionnaire des mots-clés est dans [`src/config/keywords.js`](src/config/keywords.js). Les mots « note », « rendu » et « remise » en ont été écartés volontairement, car trop ambigus.
-
-### Sprint 4 — Emails d'un module
-
-- Liste des modules avec le nom et l'adresse de leurs enseignants.
-- Page d'un module et recherche par liste déroulante.
-- Un email apparaît pour le module X si son expéditeur enseigne X **et** si l'objet ou le corps cite le code ou le nom de X. Si l'enseignant n'enseigne que X, tous ses emails apparaissent.
-- Seuls les emails reçus par l'utilisateur sont cherchés.
-
----
-
-## Routes
-
-Toutes les routes, sauf `/health` et `/login`, exigent d'être connecté. Sans session, elles redirigent vers `/login`.
-
-| Méthode | Route | Rôle |
-|---|---|---|
-| `GET` | `/health` | Contrôle de santé |
-| `GET` | `/login` | Formulaire de connexion |
-| `POST` | `/login` | Connexion |
-| `POST` | `/logout` | Déconnexion |
-| `GET` | `/inbox` | Boîte de réception |
-| `GET` | `/emails/:id` | Lire un email (404 s'il n'existe pas ou appartient à un autre) |
-| `POST` | `/emails/:id/importance` | Forcer l'importance : `important`, `normal` ou `auto` (retour aux tags) |
-| `GET` | `/compose` | Formulaire d'envoi |
-| `POST` | `/emails/send` | Envoyer un email |
-| `GET` | `/important` | Emails importants, filtre facultatif `?tag=Examen`, `Cours` ou `Échéance` |
-| `GET` | `/modules` | Liste des modules et de leurs enseignants |
-| `GET` | `/modules/:code` | Enseignants et emails d'un module (404 si inconnu) |
-| `GET` | `/search?module=CODE` | Même page, avec une liste déroulante des modules |
+| Code | Intitulé | Enseignant |
+| --- | --- | --- |
+| INF201 | Programmation web | Claire Martin |
+| INF305 | Bases de données | Claire Martin |
+| MAT101 | Analyse | Hugo Bernard |
+| PRJ400 | Projet tutoré | aucun (cas de test) |
 
 ---
 
 ## Tests et qualité
 
 ```bash
-npm test
-npm run lint
+npm test         # 139 tests, 10 fichiers
+npm run lint     # ESLint : 0 erreur attendue
+npx jest --coverage
 ```
 
-Les tests n'utilisent pas votre base locale : chaque fichier démarre une base MongoDB **en mémoire** avec `mongodb-memory-server`. Au premier lancement, celle-ci télécharge un binaire MongoDB d'environ 100 Mo, gardé ensuite en cache.
+- Les tests utilisent une base MongoDB en mémoire (`mongodb-memory-server`) et ne touchent pas à votre base locale. Au premier lancement, environ 100 Mo sont téléchargés.
+- Le script `npm test` lance Jest avec `--experimental-vm-modules`. Cette option contourne une incompatibilité entre Jest et le driver MongoDB 7.
+
+| Sprint | Fonctionnalités | Critères | Tests (cumul) |
+| --- | --- | --- | --- |
+| 1 | Connexion, déconnexion, boîte de réception, lu / non lu | AC1.1 – AC1.12 | 22 |
+| 2 | Lecture d'un email, envoi à un ou plusieurs destinataires | AC2.1 – AC2.18 | 62 |
+| 3 | Tags d'importance par mots-clés, page des importants | AC3.1 – AC3.11 | 115 |
+| 4 | Recherche des emails par module | AC4.1 – AC4.13 | 133 |
+| Audit | Correction de sécurité (corps de requête JSON) | — | 139 |
+
+---
+
+## Fonctionnalités et routes
+
+| Route | Rôle |
+| --- | --- |
+| `GET /login`, `POST /login`, `POST /logout` | connexion et déconnexion (session de 60 min d'inactivité) |
+| `GET /inbox` | boîte de réception, du plus récent au plus ancien |
+| `GET /emails/:id` | lecture d'un email (404 si on n'en est ni l'expéditeur ni un destinataire) |
+| `GET /compose`, `POST /emails/send` | rédaction et envoi interne |
+| `GET /important?tag=...` | emails importants, avec un filtre par tag (Examen, Cours, Échéance) |
+| `POST /emails/:id/importance` | forcer « important » ou « non important », pour soi seulement |
+| `GET /modules`, `GET /modules/:code` | liste des modules et de leurs enseignants, emails d'un module |
+| `GET /search?module=CODE` | recherche par module avec une liste déroulante |
+| `GET /health` | vérification de l'état du serveur |
+
+Toutes les routes, sauf `/login` et `/health`, demandent d'être connecté.
+
+**Règles métier principales :**
+- **Emails importants.** Un email reçoit les tags Examen, Cours ou Échéance si son objet ou son corps contient un mot-clé de `src/config/keywords.js`. Majuscules et accents sont ignorés, le mot doit être entier, et le pluriel simple compte. Un email qui a au moins un tag est important.
+- **Recherche par module (décision D4.1).** Un email apparaît pour le module X si son expéditeur enseigne X et que l'email cite le code ou l'intitulé de X. Si l'enseignant n'enseigne que X, tous ses emails apparaissent.
+
+---
+
+## Traces des interactions avec l'IA
 
 | Fichier | Contenu |
-|---|---|
-| `tests/health.test.js` | Route `/health` |
-| `tests/auth.test.js` | Connexion, déconnexion, session (AC1.1 à AC1.7, AC1.11, AC1.12) |
-| `tests/inbox.test.js` | Boîte de réception (AC1.8 à AC1.10) |
-| `tests/email-read.test.js` | Lecture d'un email (AC2.1 à AC2.6) |
-| `tests/send.test.js` | Envoi d'un email (AC2.6 à AC2.18) |
-| `tests/tags.test.js` | Détection des tags (AC3.1 à AC3.11, sigles, ponctuation) |
-| `tests/important.test.js` | Tags à l'envoi, badges, `/important`, choix d'importance |
-| `tests/moduleSearch.test.js` | Recherche par module (AC4.1 à AC4.13) |
-| `tests/search.test.js` | Page `/search` |
-| `tests/security.test.js` | Injections NoSQL (formulaire, JSON, paramètres d'URL) |
+| --- | --- |
+| `ai-traces/[fichier]` | Préparation avec Claude (claude.ai) : analyse du sujet et des cours, construction de la feuille de route, puis aide à la rédaction du rapport |
+| `ai-traces/[fichier]` | Session Claude Code : 38 prompts, du cadrage jusqu'au README |
 
-Chaque test qui couvre un critère d'acceptation porte son identifiant (`AC1.1`, `AC2.3`…) dans son nom.
-
-> **Note technique :** `npm test` lance Jest avec `--experimental-vm-modules`, car le driver MongoDB 7 charge un module de Node par un `import()` dynamique, que Jest ne gère pas sans cette option.
-
----
-
-## Structure du projet
-
-```
-lightshare/
-├── docs/
-│   └── exigences.md        Critères d'acceptation et décisions, par sprint
-├── seed/
-│   └── seed.js             Données de démonstration (npm run seed)
-├── src/
-│   ├── app.js              Application Express (sans démarrage du serveur)
-│   ├── server.js           Connexion MongoDB et démarrage du serveur
-│   ├── config/
-│   │   └── keywords.js     Dictionnaire des tags
-│   ├── middlewares/
-│   │   └── requireAuth.js  Redirige vers /login sans session
-│   ├── models/             User, Email, Module (Mongoose)
-│   ├── routes/             auth, inbox, emails, compose, important, search
-│   ├── services/           tags, importance, moduleSearch (logique métier)
-│   ├── utils/              format des dates, texte, données des listes
-│   └── views/              Vues EJS et fichiers partagés (partials/)
-├── tests/                  Tests Jest et Supertest, helpers.js
-├── .env.example            Modèle de configuration
-├── eslint.config.js
-└── jest.setup.js           Secret de session pour les tests
-```
-
----
-
-## Documentation et décisions
-
-[`docs/exigences.md`](docs/exigences.md) est la référence du projet : **il fait autorité** sur le comportement attendu. Pour chaque sprint, il contient :
-
-- les critères d'acceptation au format *Given / When / Then* (`AC1.x` à `AC4.x`) ;
-- un tableau des décisions prises (`D1` à `D12`, `D2.1` à `D2.9`, `D3.1` à `D3.6`, `D4.1` à `D4.5`).
-
-En cas de désaccord entre un test et le code, on se réfère aux critères : un test qui reflète fidèlement son critère n'est pas modifié pour faire passer le code.
-
----
-
-## Sécurité
-
-- **XSS :** toutes les données sont affichées avec `<%=` (échappées). `<%-` ne sert qu'à inclure des fichiers de vue.
-- **Injection NoSQL :** seuls les formulaires sont lus (`extended: false`), et chaque champ est vérifié comme chaîne avant d'atteindre une requête. Un corps dans un autre format (JSON…) est traité comme un formulaire vide.
-- **Accès :** un utilisateur ne peut lire, marquer ou retrouver que les emails dont il est destinataire (ou expéditeur, pour la lecture). Un email d'un autre utilisateur répond `404`, exactement comme un email inexistant.
-- **Sessions :** cookie `httpOnly`, `sameSite: lax`, envoyé seulement en HTTPS en production ; nouvel identifiant de session à chaque connexion ; secret lu dans `.env`.
-- **Mots de passe :** hachés avec bcrypt ; jamais stockés en clair ni journalisés.
+**Limites de l'export, signalées conformément à la consigne :**
+- Dans l'export de Claude Code, une partie des sorties des outils (commandes shell) est repliée (« ctrl+o to expand ») et n'a pas pu être exportée en entier.
+- [Précisez ici toute autre limitation, ou toute information masquée. À défaut : aucune information n'a été masquée ni supprimée.]
 
 ---
 
 ## Limites connues
 
-- **Page « Envoyés » (`/sent`) :** prévue par les critères AC2.19 à AC2.21, pas encore développée.
-- **CSRF :** les formulaires `POST` ne sont protégés que par `sameSite: lax`.
-- **Tentatives de connexion :** rien ne limite le nombre d'essais.
-- **Erreurs inattendues :** hors production (`NODE_ENV` différent de `production`), Express peut renvoyer la trace d'une erreur imprévue.
-- **Détection par mots-clés :** faux positifs (« mettre en CC », « retour oral ») et faux négatifs (« CC2 », « dates limites », « s'inscrire avant vendredi »). Voir la revue du Sprint 3.
-- **Tags :** calculés à l'enregistrement ; si le dictionnaire change, seuls les nouveaux emails et un nouveau seed en tiennent compte.
-- **Pas d'inscription :** les comptes sont créés uniquement par le seed.
+- La page « Envoyés » (AC2.19 – AC2.21) a été décidée mais n'est pas réalisée.
+- Il n'y a pas de protection CSRF (seul `sameSite: lax` limite le risque), ni de limitation des tentatives de connexion.
+- La détection par mots-clés ne comprend pas le contexte : « CC » au sens de copie, « CC2 », « oral » employé comme adjectif. Deux défauts sont identifiés dans le code (R-1, R-2), voir le rapport.
+- Le seed contient un mot de passe de démonstration en clair, volontairement, puisque les comptes sont fictifs.
